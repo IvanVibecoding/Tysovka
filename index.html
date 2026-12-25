@@ -1,91 +1,447 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-palette="midnight">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тусовка</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+  (function() {
+    try {
+      var saved = localStorage.getItem('tusovka_theme') || 'auto';
+      var actual = saved;
+      if (saved === 'auto') {
+        var isDark = true;
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && tg.colorScheme === 'light') isDark = false;
+        else if (tg && tg.colorScheme === 'dark') isDark = true;
+        else if (window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = false;
+        actual = isDark ? 'midnight' : 'cream';
+      }
+      document.documentElement.setAttribute('data-palette', actual);
+    } catch (e) {
+      document.documentElement.setAttribute('data-palette', 'midnight');
+    }
+  })();
+</script>
 <style>
-  :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #000000);
-    --hint: var(--tg-theme-hint-color, #999999);
-    --link: var(--tg-theme-link-color, #2481cc);
-    --button: var(--tg-theme-button-color, #2481cc);
-    --button-text: var(--tg-theme-button-text-color, #ffffff);
-    --secondary: var(--tg-theme-secondary-bg-color, #f1f1f1);
-    --danger: #e74c3c;
-    --success: #27ae60;
-    --warning: #f39c12;
+  :root, [data-palette="midnight"] {
+    --bg: #0a1020; --surface: #131c2e; --surface-2: #1a2540; --surface-3: #22304f;
+    --border: rgba(120,160,220,0.10); --text: #e8edf5; --text-2: #8fa3b8; --text-3: #5d7189;
+    --accent: #4a9eff; --accent-2: #7eb9ff;
+    --success: #34d399; --success-bg: rgba(52,211,153,0.15);
+    --danger: #f87171; --danger-bg: rgba(248,113,113,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
   }
+  [data-palette="space"] {
+    --bg: #07070d; --surface: #12121c; --surface-2: #1a1a2e; --surface-3: #24243d;
+    --border: rgba(160,140,255,0.10); --text: #ece9f8; --text-2: #9b93b8; --text-3: #625a80;
+    --accent: #8b5cf6; --accent-2: #a78bfa;
+    --success: #4ade80; --success-bg: rgba(74,222,128,0.15);
+    --danger: #fb7185; --danger-bg: rgba(251,113,133,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
+  }
+  [data-palette="forest"] {
+    --bg: #0b1512; --surface: #13211c; --surface-2: #1a2e26; --surface-3: #233c31;
+    --border: rgba(80,200,150,0.10); --text: #e6f2ec; --text-2: #8aab9e; --text-3: #5a7a6d;
+    --accent: #34d399; --accent-2: #6ee7b7;
+    --success: #34d399; --success-bg: rgba(52,211,153,0.15);
+    --danger: #f87171; --danger-bg: rgba(248,113,113,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
+  }
+  [data-palette="espresso"] {
+    --bg: #12100e; --surface: #1c1916; --surface-2: #26221d; --surface-3: #332d26;
+    --border: rgba(220,180,120,0.10); --text: #f2ece3; --text-2: #a89883; --text-3: #766a5a;
+    --accent: #f59e0b; --accent-2: #fbbf24;
+    --success: #4ade80; --success-bg: rgba(74,222,128,0.15);
+    --danger: #f87171; --danger-bg: rgba(248,113,113,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
+  }
+  [data-palette="aurora"] {
+    --bg: #0a0f1a; --surface: rgba(22,32,52,0.72); --surface-2: rgba(30,42,68,0.72);
+    --surface-3: rgba(42,56,88,0.72); --border: rgba(100,220,255,0.12);
+    --text: #e6f4fa; --text-2: #8ba8bd; --text-3: #5a7588;
+    --accent: #22d3ee; --accent-2: #67e8f9;
+    --success: #34d399; --success-bg: rgba(52,211,153,0.15);
+    --danger: #fb7185; --danger-bg: rgba(251,113,133,0.12);
+    --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.12);
+  }
+  [data-palette="cream"] {
+    --bg: #f7f4ef; --surface: #ffffff; --surface-2: #f0ebe3; --surface-3: #e6dfd4;
+    --border: rgba(120,100,70,0.10); --text: #2a241c; --text-2: #7a6f60; --text-3: #a89d8c;
+    --accent: #2563eb; --accent-2: #3b82f6;
+    --success: #16a34a; --success-bg: rgba(22,163,74,0.12);
+    --danger: #dc2626; --danger-bg: rgba(220,38,38,0.10);
+    --warn: #d97706; --warn-bg: rgba(217,119,6,0.10);
+  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 100px; min-height: 100vh; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    margin: 0; padding: 0; min-height: 100vh;
+    transition: background 0.2s, color 0.2s;
+  }
+  [data-palette="aurora"] body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(34,211,238,0.18), transparent 45%),
+      radial-gradient(circle at 85% 25%, rgba(139,92,246,0.18), transparent 50%),
+      radial-gradient(circle at 50% 90%, rgba(34,211,238,0.10), transparent 55%);
+    filter: blur(30px);
+  }
   #global-error {
     display: none; padding: 14px 16px; background: #b91c1c; color: #fff;
     font-family: monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word;
-    margin-bottom: 12px; border-radius: 10px;
+    margin: 12px; border-radius: 10px; position: relative; z-index: 2;
   }
-  h1 { font-size: 28px; margin: 0 0 24px; text-align: center; }
-  h2 { font-size: 20px; margin: 0 0 16px; }
-  .btn { display: block; width: 100%; padding: 14px; font-size: 16px; border: none; border-radius: 10px;
-    background: var(--button); color: var(--button-text); cursor: pointer; margin-bottom: 10px; font-weight: 500; }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn.secondary { background: var(--secondary); color: var(--text); }
-  .btn.small { display: inline-block; width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
-  .btn.danger { background: var(--danger); color: white; }
-  .btn.success { background: var(--success); color: white; }
-  input, select, textarea { width: 100%; padding: 12px; font-size: 16px; border: 1px solid transparent;
-    border-radius: 10px; background: var(--secondary); color: var(--text); margin-bottom: 10px; font-family: inherit; }
-  textarea { resize: vertical; min-height: 80px; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--button); outline-offset: -1px; }
-  .chips { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-  .chip { padding: 8px 14px; font-size: 14px; border: none; border-radius: 20px;
-    background: var(--secondary); color: var(--text); cursor: pointer; }
-  .chip:active { background: var(--button); color: var(--button-text); }
-  .list-item { display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 14px; background: var(--secondary); border-radius: 10px; margin-bottom: 8px; gap: 10px; }
-  .list-item.clickable { cursor: pointer; }
-  .list-item input[type="checkbox"] { width: 20px; height: 20px; margin: 0 10px 0 0; flex-shrink: 0; accent-color: var(--button); }
-  .left { display: flex; align-items: center; flex: 1; min-width: 0; }
-  .back-btn { display: inline-block; padding: 6px 0; margin-bottom: 12px; color: var(--link); cursor: pointer; font-size: 15px; }
-  .empty { text-align: center; color: var(--hint); padding: 30px 20px; font-size: 15px; }
-  .card { padding: 12px 14px; background: var(--secondary); border-radius: 10px; margin-bottom: 8px; }
-  .total { font-size: 22px; font-weight: 600; text-align: center; padding: 16px; margin-bottom: 12px; }
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .muted { color: var(--hint); font-size: 13px; }
+  #root {
+    display: flex; flex-direction: column; min-height: 100vh; position: relative; z-index: 1;
+  }
+  #main-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  .app-header {
+    padding: 12px 16px 8px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .app-header .back {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2);
+    color: var(--text); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .app-header .title { font-size: 21px; font-weight: 700; flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-header .action {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--accent);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; cursor: pointer; flex-shrink: 0;
+  }
+  .app-body { flex: 1; overflow-y: auto; padding: 4px 16px 100px; scrollbar-width: none; }
+  .app-body::-webkit-scrollbar { display: none; }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; background: var(--surface); border-top: 1px solid var(--border);
+    padding: 8px 4px 16px; z-index: 50;
+  }
+  .tabbar .tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 0; color: var(--text-3); font-size: 10px; font-weight: 500; cursor: pointer;
+    position: relative;
+  }
+  .tabbar .tab .ico { font-size: 20px; opacity: 0.7; }
+  .tabbar .tab.active { color: var(--accent); }
+  .tabbar .tab.active .ico { opacity: 1; }
+  .tab-badge {
+    position: absolute; top: 0; right: 26%;
+    background: var(--danger); color: #fff;
+    min-width: 16px; height: 16px; border-radius: 8px;
+    font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 4px;
+  }
+
+  .section-title {
+    font-size: 11px; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: 1.2px; font-weight: 700; margin: 18px 4px 10px;
+  }
+  .summary {
+    background: var(--surface-2); border-radius: 18px; padding: 16px; margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .summary .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-3); margin-bottom: 4px; font-weight: 700; }
+  .summary .amt { font-size: 28px; font-weight: 800; }
+  .summary .sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+  .summary .row { display: flex; gap: 16px; font-size: 13px; margin-top: 12px; }
+  .summary .row > div { flex: 1; }
+  .summary .row .k { color: var(--text-3); font-size: 11px; text-transform: uppercase;
+    margin-bottom: 2px; font-weight: 600; }
+  .summary .row .v { font-size: 15px; font-weight: 700; }
+  .summary .amt-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .summary .brackets { font-size: 14px; font-weight: 600; color: var(--text-2); }
+  .summary .brackets .plus { color: var(--success); }
+  .summary .brackets .minus { color: var(--danger); }
+  .summary .net-line { margin-top: 10px; font-size: 14px; }
+  .summary .net-line b { font-size: 16px; }
+  .summary .formula { margin-top: 4px; font-size: 11px; color: var(--text-3); }
+
   .positive { color: var(--success); }
   .negative { color: var(--danger); }
-  .actions { display: flex; gap: 8px; margin-bottom: 16px; }
-  .actions .btn { margin-bottom: 0; }
-  .section-title { color: var(--hint); font-size: 13px; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px;
-    background: var(--bg); color: var(--hint); margin-left: 6px; }
-  .badge.pending { background: var(--warning); color: white; }
-  .badge.confirmed { background: var(--success); color: white; }
-  .my-banner { display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 14px; background: var(--secondary); border-radius: 10px; margin-bottom: 16px; }
-  .loader { text-align: center; padding: 40px 20px; color: var(--hint); }
-  .info-box { padding: 10px 14px; background: rgba(36,129,204,0.12); border-left: 3px solid var(--link);
-    border-radius: 6px; margin-bottom: 12px; font-size: 13px; color: var(--text); }
+  .muted { color: var(--text-2); font-size: 13px; }
+  .dim { color: var(--text-3); font-size: 12px; }
+
+  .party-card {
+    border-radius: 16px; padding: 16px; margin-bottom: 10px; cursor: pointer;
+    color: #fff; position: relative; overflow: hidden; transition: transform 0.15s;
+  }
+  .party-card:active { transform: scale(0.98); }
+  .party-card.no-click { cursor: default; }
+  .party-card .name { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .party-card .meta { font-size: 13px; opacity: 0.85; margin-bottom: 10px; }
+  .party-card .total { font-size: 22px; font-weight: 700; }
+  .party-card .foot {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 12px;
+  }
+  .party-card .cats { display: flex; gap: 6px; font-size: 15px; opacity: 0.9; }
+
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0;
+  }
+  .avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+  .avatar.lg { width: 56px; height: 56px; font-size: 22px; }
+  .avatar-stack { display: flex; }
+  .avatar-stack .avatar { margin-right: -8px; border: 2px solid rgba(255,255,255,0.4); }
+  .avatar-stack .avatar:last-child { margin-right: 0; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+    border-radius: 12px; font-weight: 600; font-size: 15px; cursor: pointer;
+    border: none; font-family: inherit; width: 100%; transition: opacity 0.15s;
+    text-align: center;
+  }
+  .btn:active { opacity: 0.7; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn.small { padding: 9px 14px; font-size: 13px; width: auto; }
+  .btn.danger { background: var(--danger-bg); color: var(--danger); }
+  .btn.success { background: var(--success-bg); color: var(--success); }
+  .btn.warn { background: var(--warn-bg); color: var(--warn); }
+  .btn + .btn { margin-top: 8px; }
+
+  .list-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border-radius: 12px; background: var(--surface-2); margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .list-item.clickable { cursor: pointer; }
+  .list-item .info { flex: 1; min-width: 0; }
+  .list-item .nm { font-size: 14px; font-weight: 600; }
+  .list-item .sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  .exp {
+    display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px;
+    background: var(--surface-2); margin-bottom: 8px; border: 1px solid var(--border);
+  }
+  .exp.clickable { cursor: pointer; }
+  .exp .em {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--surface-3);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .exp .info { flex: 1; min-width: 0; }
+  .exp .nm { font-size: 14px; font-weight: 600; }
+  .exp .sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .exp .sum { font-size: 15px; font-weight: 700; white-space: nowrap; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 8px 14px; border-radius: 20px; background: var(--surface-2); color: var(--text);
+    font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    border-radius: 10px; font-size: 11px; font-weight: 600;
+    background: var(--surface-3); color: var(--text-2);
+    margin-left: 6px;
+  }
+  .badge.accent { background: rgba(74,158,255,0.16); color: var(--accent-2); }
+  .badge.pending { background: var(--warn-bg); color: var(--warn); }
+  .badge.confirmed { background: var(--success-bg); color: var(--success); }
+
+  .pro-banner {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 16px; padding: 18px; color: #fff; margin-bottom: 14px;
+    position: relative; overflow: hidden; cursor: pointer;
+  }
+  .pro-banner::after {
+    content: '⭐'; position: absolute; right: -10px; top: -18px; font-size: 90px; opacity: 0.15;
+  }
+  .pro-banner h3 { font-size: 16px; margin-bottom: 4px; position: relative; }
+  .pro-banner p { font-size: 12px; opacity: 0.85; margin-bottom: 12px; position: relative; }
+  .pro-banner button {
+    background: #fff; color: #764ba2; border: none; padding: 8px 16px; border-radius: 18px;
+    font-weight: 700; font-size: 12px; font-family: inherit; position: relative; cursor: pointer;
+  }
+
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-3); font-weight: 700; margin-bottom: 6px; padding-left: 4px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+    color: var(--text); border: 1px solid var(--border); font-family: inherit; font-size: 15px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .field textarea { resize: vertical; min-height: 60px; }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-3); font-size: 14px; }
+  .loader { text-align: center; padding: 60px 20px; color: var(--text-2); font-size: 15px; }
+
+  .check-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    border-radius: 12px; background: var(--surface-2); margin-bottom: 6px; cursor: pointer;
+    border: 1px solid var(--border);
+  }
+  .check-item .chk {
+    width: 22px; height: 22px; border-radius: 7px;
+    border: 2px solid var(--text-3); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff; transition: all 0.15s;
+  }
+  .check-item.on .chk { background: var(--accent); border-color: var(--accent); }
+
+  .friend-filters { display: flex; gap: 10px; margin-bottom: 16px; }
+  .filter-card {
+    flex: 1; padding: 12px; border-radius: 14px; background: var(--surface-2);
+    border: 2px solid transparent; cursor: pointer; transition: all 0.15s;
+  }
+  .filter-card .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-3); font-weight: 700; margin-bottom: 4px; }
+  .filter-card .val { font-size: 19px; font-weight: 800; }
+  .filter-card.owed .val { color: var(--success); }
+  .filter-card.owe .val { color: var(--danger); }
+  .filter-card.owed.active { border-color: var(--success); background: var(--success-bg); }
+  .filter-card.owe.active { border-color: var(--danger); background: var(--danger-bg); }
+
+  .friend-card {
+    display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px;
+    background: var(--surface-2); margin-bottom: 8px; border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .friend-card.owed {
+    border-left: 3px solid var(--success);
+    background: linear-gradient(90deg, var(--success-bg), var(--surface-2) 35%);
+  }
+  .friend-card.owe {
+    border-left: 3px solid var(--danger);
+    background: linear-gradient(90deg, var(--danger-bg), var(--surface-2) 35%);
+  }
+  .friend-card .info { flex: 1; min-width: 0; }
+  .friend-card .nm { font-size: 14px; font-weight: 600; }
+  .friend-card .status { font-size: 12px; margin-top: 2px; }
+  .friend-card .status.owed { color: var(--success); }
+  .friend-card .status.owe { color: var(--danger); }
+  .friend-card .status.neutral { color: var(--text-3); }
+  .friend-card .sum { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .friend-card .sum.owed { color: var(--success); }
+  .friend-card .sum.owe { color: var(--danger); }
+  .friend-card .sum.neutral { color: var(--text-3); }
+
+  .profile-head {
+    display: flex; align-items: center; gap: 14px; padding: 16px;
+    background: var(--surface-2); border-radius: 18px; margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .profile-head .info { flex: 1; }
+  .profile-head .nm { font-size: 18px; font-weight: 700; }
+  .profile-head .un { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-box {
+    background: var(--surface-2); border-radius: 14px; padding: 12px; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-box .num { font-size: 22px; font-weight: 800; }
+  .stat-box .cap { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  .settings-row {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: var(--surface-2); border-radius: 12px; margin-bottom: 6px;
+    border: 1px solid var(--border); cursor: pointer;
+  }
+  .settings-row .ic { font-size: 20px; width: 26px; text-align: center; flex-shrink: 0; }
+  .settings-row .tx { flex: 1; font-size: 14px; font-weight: 500; }
+  .settings-row .val { font-size: 13px; color: var(--text-2); }
+  .settings-row.danger .tx { color: var(--danger); }
+
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .theme-card {
+    border-radius: 14px; padding: 10px; cursor: pointer; border: 2px solid var(--border);
+    background: var(--surface); position: relative;
+  }
+  .theme-card.active { border-color: var(--accent); }
+  .theme-card.auto { grid-column: 1 / -1; }
+  .theme-preview {
+    height: 64px; border-radius: 10px; margin-bottom: 8px; padding: 8px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .theme-preview .bar { height: 4px; border-radius: 2px; }
+  .theme-preview .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .theme-preview .row { display: flex; align-items: center; gap: 6px; }
+  .theme-card .name { font-size: 13px; font-weight: 700; }
+  .theme-card .check {
+    position: absolute; top: 6px; right: 6px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px;
+    display: none; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .theme-card.active .check { display: flex; }
+
+  .debt-card {
+    background: var(--surface-2); border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .debt-card .head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .debt-card .names { display: flex; align-items: center; gap: 8px; flex: 1;
+    font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+  .debt-card .amount { font-size: 16px; font-weight: 800; white-space: nowrap; }
+  .debt-card .meta { font-size: 12px; color: var(--text-3); margin-bottom: 10px; }
+  .debt-card .actions { display: flex; gap: 8px; }
+  .debt-card .actions .btn { flex: 1; margin: 0; }
+
+  .pay-input {
+    display: flex; gap: 8px; align-items: center; margin-top: 10px;
+  }
+  .pay-input input {
+    flex: 1; padding: 10px 12px; border-radius: 10px; background: var(--surface-3);
+    color: var(--text); border: 1px solid var(--border); font-family: inherit;
+    font-size: 15px; font-weight: 600; min-width: 0;
+  }
+  .pay-input input:focus { outline: none; border-color: var(--accent); }
+  .pay-input .btn { margin: 0; }
+
   .snackbar {
     position: fixed; left: 12px; right: 12px; bottom: 80px;
-    background: var(--secondary); color: var(--text);
-    border: 1px solid var(--hint);
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border);
     padding: 12px 14px; border-radius: 12px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.25); font-size: 14px;
+    z-index: 200; box-shadow: 0 4px 16px rgba(0,0,0,0.4); font-size: 14px;
   }
   .snackbar button {
-    background: var(--button); color: var(--button-text);
+    background: var(--accent); color: #fff;
     border: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; cursor: pointer;
-    white-space: nowrap;
+    white-space: nowrap; font-family: inherit; font-weight: 600;
   }
+
+  .info-box { padding: 10px 14px; background: rgba(74,158,255,0.10); border-left: 3px solid var(--accent);
+    border-radius: 6px; margin-bottom: 12px; font-size: 13px; color: var(--text); }
+
+  .my-banner { display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; background: var(--surface-2); border-radius: 12px; margin-bottom: 16px;
+    border: 1px solid var(--border); }
+
+  .spacer { height: 10px; }
+  .spacer-lg { height: 20px; }
 </style>
 </head>
 <body>
 <div id="global-error"></div>
-<div id="app"><div class="loader">Загрузка…</div></div>
+<div id="root">
+  <div id="main-area">
+    <div class="app-header" id="header"></div>
+    <div class="app-body" id="app"><div class="loader">Загрузка…</div></div>
+  </div>
+  <div class="tabbar" id="tabbar"></div>
+</div>
 
 <script>
   function showGlobalError(msg) {
@@ -116,7 +472,7 @@
 
   const SUPABASE_URL = 'https://totyffowjnhavietmbaj.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvdHlmZm93am5oYXZpZXRtYmFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzk0NzAsImV4cCI6MjExMzc1NTQ3MH0._7ERBrCIeuX5EGZN0WHrmyDX_kpgMXw6NyO3_iPIwZA';
-  const BOT_USERNAME = 'tysovkaapp'; // при необходимости поменяйте на username своего бота
+  const BOT_USERNAME = 'tysovkaapp';
 
   if (!window.supabase || !window.supabase.createClient) {
     showGlobalError('Не удалось загрузить библиотеку Supabase.');
@@ -125,8 +481,289 @@
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('secondary_bg_color'); } catch (e) {} }
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
+  /* ==================== i18n ==================== */
+  const I18N = {
+    ru: {
+      tab_parties: 'Тусовки', tab_expenses: 'Расходы', tab_friends: 'Друзья', tab_profile: 'Профиль',
+      back: '← Назад', save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить',
+      parties_total_spent: 'Всего потрачено', parties_last_30_days: 'за последние 30 дней',
+      parties_owe_you: 'Вам должны', parties_you_owe: 'Вы должны',
+      parties_my_parties: 'Мои тусовки', parties_join_by_code: '🔗 Присоединиться по коду',
+      parties_members: 'чел', parties_no_parties: 'У вас пока нет тусовок',
+      party_add_expense: '+ Добавить расход', party_settlements: 'Переводы',
+      party_invite: '📤 Пригласить', party_participants: 'Участники',
+      party_expenses: 'Расходы', party_delete: 'Удалить тусовку',
+      party_balance: 'баланс', party_me: 'я', party_you_paid: 'заплатил',
+      party_no_expenses: 'Расходов пока нет', party_undo_deleted: 'Тусовка удалена',
+      party_undo_btn: 'Вернуть',
+      form_new_expense: 'Новый расход', form_edit_expense: 'Изменить расход',
+      form_who_paid: 'Кто заплатил', form_amount: 'Сумма', form_category: 'Категория',
+      form_description: 'За что', form_description_placeholder: 'Например: ужин в кафе',
+      form_when: 'Когда', form_who_participated: 'Кто участвовал',
+      cat_food: '🍔 Еда', cat_drinks: '🍻 Напитки', cat_transport: '🚕 Транспорт',
+      cat_fun: '🎬 Развлечения', cat_home: '🏠 Жильё', cat_other: '📦 Прочее', cat_all: 'Все',
+      expenses_total: 'Общая сумма расходов',
+      expenses_net: 'Итог с учётом долгов',
+      expenses_period: 'Период', expenses_week: 'Неделя', expenses_month: 'Месяц',
+      expenses_all: 'Всё время', expenses_custom: 'Период',
+      expenses_filters: 'Фильтры',
+      expenses_search_placeholder: 'Поиск по описанию или плательщику…',
+      expenses_all_parties: 'Все тусовки',
+      expenses_no_results: 'Ничего не найдено',
+      expenses_change_filters: 'Измените фильтры или период',
+      expenses_my_expenses: 'Мои расходы',
+      expenses_my_transfers: 'Мои переводы',
+      settle_title: 'Переводы',
+      settle_you_owe: 'Вы должны', settle_owe_you: 'Вам должны',
+      settle_to_pay: 'Вы должны', settle_owe_you_block: 'Вам должны',
+      settle_awaiting_confirm: 'Ждут вашего подтверждения',
+      settle_you_marked: 'Вы отметили, ждут кредитора',
+      settle_history: 'История',
+      settle_nothing_yet: 'Пока ничего не подтверждено',
+      settle_all_settled: '✅ Все расчёты завершены',
+      settle_i_paid: 'Я перевёл(а) ✓',
+      settle_i_paid_cash: 'Я отдал(а) наличными',
+      settle_got_it_cash: '✓ Получил(а) наличными',
+      settle_got_it: '✓ Получил(а)',
+      settle_didnt_get: '✗ Не получил(а)',
+      settle_cancel_pending: 'Отменить',
+      settle_waiting_debtor: 'Ждём, пока должник отметит перевод',
+      settle_waiting_creditor: 'Ждёт подтверждения от',
+      settle_confirm_msg: 'Подтвердить получение',
+      settle_reject_msg: 'Отклонить перевод? Долг вернётся к',
+      settle_cancel_msg: 'Отменить этот перевод?',
+      settle_mark: 'Отметить', settle_paid_cash_btn: 'Отдал(а)', settle_got_cash_btn: 'Получил(а)',
+      friends_title: 'Друзья',
+      friends_all: 'Все друзья',
+      friends_owe_you: 'должны вам', friends_you_owe: 'вы должны',
+      friends_settled: 'в расчёте',
+      friends_no_filter: 'Никого нет по этому фильтру',
+      friends_add_username: 'Добавить по @username',
+      friends_add_guest: '+ Добавить гостя',
+      friends_invite: '📤 Пригласить друга',
+      friends_guest: 'гость',
+      fdebt_title: 'Долг с другом', fdebt_balance: 'Баланс',
+      fdebt_balance_owes_you: 'должен(на) вам',
+      fdebt_balance_you_owe: 'Вы должны',
+      fdebt_balance_settled: 'В расчёте',
+      fdebt_by_party: 'По тусовкам', fdebt_history: 'История',
+      profile_title: 'Профиль', profile_stats: 'Статистика',
+      profile_stat_parties: 'тусовок', profile_stat_expenses: 'расходов', profile_stat_friends: 'друзей',
+      profile_settings: 'Настройки', profile_theme: 'Оформление',
+      profile_language: 'Язык', profile_lang_ru: 'Русский', profile_lang_en: 'English',
+      profile_currency: 'Валюта по умолчанию',
+      profile_my_username: 'Мой @username',
+      profile_copy_username: '📋 Скопировать @username',
+      profile_invite_friend: '📤 Пригласить друга в Telegram',
+      profile_about: 'О приложении', profile_version: 'Версия', profile_support: 'Поддержка',
+      theme_title: 'Оформление',
+      theme_hint: 'Выберите тему. Настройка сохранится в профиле и синхронизируется между устройствами.',
+      theme_auto: 'Системная', theme_auto_desc: 'Как в Telegram',
+      theme_midnight: 'Midnight', theme_midnight_desc: 'Тёмно-синяя',
+      theme_space: 'Deep Space', theme_space_desc: 'Космос',
+      theme_forest: 'Forest', theme_forest_desc: 'Лес',
+      theme_espresso: 'Espresso', theme_espresso_desc: 'Кофе',
+      theme_aurora: 'Aurora', theme_aurora_desc: 'Сияние',
+      theme_cream: 'Cream', theme_cream_desc: 'Светлая тёплая',
+      pro_title: 'Тусовка Pro', pro_subtitle: 'Больше возможностей для активных компаний',
+      pro_features: 'Что входит', pro_tariffs: 'Тарифы', pro_pay: '⭐ Оплатить Telegram Stars',
+      pro_per_month: 'Pro на месяц', pro_per_month_desc: 'Удобно для поездок',
+      pro_per_year: 'Pro на год', pro_per_year_desc: '~40% скидка',
+      pro_forever: 'Pro навсегда', pro_forever_desc: 'Один платёж',
+      join_title: 'Присоединиться', join_link_or_code: 'Ссылка или код',
+      join_hint: 'Вставьте ссылку-приглашение или код вида party_xxxxxxxx-...',
+      join_button: 'Присоединиться',
+      create_title: 'Новая тусовка', create_name: 'Название',
+      create_name_placeholder: 'Пятница 🎉', create_currency: 'Валюта',
+      create_participants: 'Участники', create_button: 'Создать',
+      create_need_two: 'Нужно минимум 2 участника', create_go_friends: 'Перейти к друзьям',
+      add_friend_title: 'Добавить друга',
+      add_friend_username_label: '@username друга',
+      add_friend_username_placeholder: '@username',
+      add_friend_username_btn: 'Добавить по @username',
+      add_friend_guest_label: 'Имя гостя',
+      add_friend_guest_placeholder: 'Например: Костя',
+      add_friend_guest_btn: 'Добавить гостя',
+      add_friend_invite_btn: '📤 Пригласить друга в Telegram',
+      add_friend_hint: 'Гости по имени видны только вам. Реальные пользователи видны, только если вы добавили их по @username или вы вместе в одной тусовке.',
+      added: 'Добавлено', copied: 'Скопировано', closed: 'Закрыть',
+      invite_text: 'Присоединяйся к тусовке «%s»!',
+      delete_party_confirm: 'Удалить тусовку? Её можно вернуть в течение 30 секунд.',
+      delete_expense_confirm: 'Удалить расход?',
+      amount_invalid: 'Введите корректную сумму',
+      no_participants: 'Выберите хотя бы одного участника',
+      no_name: 'Введите название',
+      no_members: 'Выберите минимум 2 участников',
+      name_taken: 'Такой друг уже есть',
+      enter_name: 'Введите имя',
+      enter_username: 'Введите @username',
+      enter_code: 'Введите ссылку или код',
+      joined_party: 'Вы присоединились к тусовке',
+      saved: 'Сохранено',
+    },
+    en: {
+      tab_parties: 'Parties', tab_expenses: 'Expenses', tab_friends: 'Friends', tab_profile: 'Profile',
+      back: '← Back', save: 'Save', cancel: 'Cancel', delete: 'Delete', edit: 'Edit',
+      parties_total_spent: 'Total spent', parties_last_30_days: 'in last 30 days',
+      parties_owe_you: 'Owe you', parties_you_owe: 'You owe',
+      parties_my_parties: 'My parties', parties_join_by_code: '🔗 Join by code',
+      parties_members: 'ppl', parties_no_parties: 'No parties yet',
+      party_add_expense: '+ Add expense', party_settlements: 'Settlements',
+      party_invite: '📤 Invite', party_participants: 'Participants',
+      party_expenses: 'Expenses', party_delete: 'Delete party',
+      party_balance: 'balance', party_me: 'me', party_you_paid: 'paid',
+      party_no_expenses: 'No expenses yet', party_undo_deleted: 'Party deleted',
+      party_undo_btn: 'Undo',
+      form_new_expense: 'New expense', form_edit_expense: 'Edit expense',
+      form_who_paid: 'Who paid', form_amount: 'Amount', form_category: 'Category',
+      form_description: 'Description', form_description_placeholder: 'e.g. dinner at cafe',
+      form_when: 'When', form_who_participated: 'Who participated',
+      cat_food: '🍔 Food', cat_drinks: '🍻 Drinks', cat_transport: '🚕 Transport',
+      cat_fun: '🎬 Fun', cat_home: '🏠 Home', cat_other: '📦 Other', cat_all: 'All',
+      expenses_total: 'Total expenses',
+      expenses_net: 'Net with debts',
+      expenses_period: 'Period', expenses_week: 'Week', expenses_month: 'Month',
+      expenses_all: 'All time', expenses_custom: 'Custom',
+      expenses_filters: 'Filters',
+      expenses_search_placeholder: 'Search by description or payer…',
+      expenses_all_parties: 'All parties',
+      expenses_no_results: 'Nothing found',
+      expenses_change_filters: 'Change filters or period',
+      expenses_my_expenses: 'My expenses',
+      expenses_my_transfers: 'My transfers',
+      settle_title: 'Settlements',
+      settle_you_owe: 'You owe', settle_owe_you: 'Owe you',
+      settle_to_pay: 'You owe', settle_owe_you_block: 'Owe you',
+      settle_awaiting_confirm: 'Awaiting your confirmation',
+      settle_you_marked: 'You marked, awaiting creditor',
+      settle_history: 'History',
+      settle_nothing_yet: 'Nothing confirmed yet',
+      settle_all_settled: '✅ All settled',
+      settle_i_paid: 'I paid ✓',
+      settle_i_paid_cash: 'Paid cash',
+      settle_got_it_cash: '✓ Got cash',
+      settle_got_it: '✓ Got it',
+      settle_didnt_get: '✗ Didn\'t get',
+      settle_cancel_pending: 'Cancel',
+      settle_waiting_debtor: 'Waiting for debtor to mark',
+      settle_waiting_creditor: 'Awaiting confirmation from',
+      settle_confirm_msg: 'Confirm receipt',
+      settle_reject_msg: 'Reject transfer? Debt will be returned to',
+      settle_cancel_msg: 'Cancel this transfer?',
+      settle_mark: 'Mark', settle_paid_cash_btn: 'Paid', settle_got_cash_btn: 'Got',
+      friends_title: 'Friends',
+      friends_all: 'All friends',
+      friends_owe_you: 'owe you', friends_you_owe: 'you owe',
+      friends_settled: 'settled',
+      friends_no_filter: 'Nobody here',
+      friends_add_username: 'Add by @username',
+      friends_add_guest: '+ Add guest',
+      friends_invite: '📤 Invite friend',
+      friends_guest: 'guest',
+      fdebt_title: 'Debt with friend', fdebt_balance: 'Balance',
+      fdebt_balance_owes_you: 'owes you',
+      fdebt_balance_you_owe: 'You owe',
+      fdebt_balance_settled: 'Settled',
+      fdebt_by_party: 'By party', fdebt_history: 'History',
+      profile_title: 'Profile', profile_stats: 'Statistics',
+      profile_stat_parties: 'parties', profile_stat_expenses: 'expenses', profile_stat_friends: 'friends',
+      profile_settings: 'Settings', profile_theme: 'Appearance',
+      profile_language: 'Language', profile_lang_ru: 'Русский', profile_lang_en: 'English',
+      profile_currency: 'Default currency',
+      profile_my_username: 'My @username',
+      profile_copy_username: '📋 Copy @username',
+      profile_invite_friend: '📤 Invite friend on Telegram',
+      profile_about: 'About', profile_version: 'Version', profile_support: 'Support',
+      theme_title: 'Appearance',
+      theme_hint: 'Choose theme. Setting is saved to profile and synced across devices.',
+      theme_auto: 'System', theme_auto_desc: 'Follow Telegram',
+      theme_midnight: 'Midnight', theme_midnight_desc: 'Dark blue',
+      theme_space: 'Deep Space', theme_space_desc: 'Cosmic',
+      theme_forest: 'Forest', theme_forest_desc: 'Forest',
+      theme_espresso: 'Espresso', theme_espresso_desc: 'Coffee',
+      theme_aurora: 'Aurora', theme_aurora_desc: 'Glow',
+      theme_cream: 'Cream', theme_cream_desc: 'Warm light',
+      pro_title: 'Party Pro', pro_subtitle: 'More features for active groups',
+      pro_features: 'What\'s included', pro_tariffs: 'Plans', pro_pay: '⭐ Pay with Telegram Stars',
+      pro_per_month: 'Pro monthly', pro_per_month_desc: 'Great for trips',
+      pro_per_year: 'Pro yearly', pro_per_year_desc: '~40% off',
+      pro_forever: 'Pro forever', pro_forever_desc: 'One-time payment',
+      join_title: 'Join', join_link_or_code: 'Link or code',
+      join_hint: 'Paste invite link or code like party_xxxxxxxx-...',
+      join_button: 'Join',
+      create_title: 'New party', create_name: 'Name',
+      create_name_placeholder: 'Friday night 🎉', create_currency: 'Currency',
+      create_participants: 'Participants', create_button: 'Create',
+      create_need_two: 'Need at least 2 members', create_go_friends: 'Go to friends',
+      add_friend_title: 'Add friend',
+      add_friend_username_label: 'Friend\'s @username',
+      add_friend_username_placeholder: '@username',
+      add_friend_username_btn: 'Add by @username',
+      add_friend_guest_label: 'Guest name',
+      add_friend_guest_placeholder: 'e.g. Kostya',
+      add_friend_guest_btn: 'Add guest',
+      add_friend_invite_btn: '📤 Invite friend on Telegram',
+      add_friend_hint: 'Guests are visible only to you. Real users are visible if you added them by @username or you share a party.',
+      added: 'Added', copied: 'Copied', closed: 'Close',
+      invite_text: 'Join my party «%s»!',
+      delete_party_confirm: 'Delete party? You can undo within 30 seconds.',
+      delete_expense_confirm: 'Delete expense?',
+      amount_invalid: 'Enter valid amount',
+      no_participants: 'Select at least one participant',
+      no_name: 'Enter name',
+      no_members: 'Select at least 2 members',
+      name_taken: 'Friend already exists',
+      enter_name: 'Enter name',
+      enter_username: 'Enter @username',
+      enter_code: 'Enter link or code',
+      joined_party: 'You joined party',
+      saved: 'Saved',
+    }
+  };
+
+  let lang = 'ru';
+  function t(key) {
+    return (I18N[lang] && I18N[lang][key]) || I18N.ru[key] || key;
+  }
+
+  /* ==================== THEMES ==================== */
+  const THEMES = ['auto','midnight','space','forest','espresso','aurora','cream'];
+  function resolveTheme(themeId) {
+    if (themeId !== 'auto') return themeId;
+    var isDark = true;
+    if (tg && tg.colorScheme === 'light') isDark = false;
+    else if (tg && tg.colorScheme === 'dark') isDark = true;
+    else if (window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = false;
+    return isDark ? 'midnight' : 'cream';
+  }
+  function applyTheme(themeId, persist) {
+    const actual = resolveTheme(themeId);
+    document.documentElement.setAttribute('data-palette', actual);
+    if (tg && tg.setHeaderColor) {
+      const colors = {
+        midnight: '#0a1020', space: '#07070d', forest: '#0b1512',
+        espresso: '#12100e', aurora: '#0a0f1a', cream: '#f7f4ef',
+      };
+      try { tg.setHeaderColor(colors[actual] || '#0a1020'); } catch (e) {}
+    }
+    if (persist) {
+      try { localStorage.setItem('tusovka_theme', themeId); } catch (e) {}
+    }
+  }
+  if (tg && tg.onEvent) {
+    try {
+      tg.onEvent('themeChanged', function() {
+        if ((localStorage.getItem('tusovka_theme') || 'auto') === 'auto') {
+          applyTheme('auto', false);
+          if (typeof render === 'function') render();
+        }
+      });
+    } catch (e) {}
+  }
+
+  /* ==================== TELEGRAM UI ==================== */
   let mainBtnHandler = null, backBtnHandler = null;
   if (tg && tg.MainButton) tg.MainButton.onClick(function() { if (mainBtnHandler) mainBtnHandler(); });
   if (tg && tg.BackButton) tg.BackButton.onClick(function() { if (backBtnHandler) backBtnHandler(); });
@@ -156,66 +793,30 @@
     try { navigator.clipboard.writeText(text).then(function() { haptic('success'); }, function() {}); } catch (e) {}
   }
 
-  /* ============ Snackbar / Undo ============ */
-  let snackbarTimer = null;
-  let snackbarEl = null;
-  function clearSnackbar() {
-    if (snackbarTimer) { clearTimeout(snackbarTimer); snackbarTimer = null; }
-    if (snackbarEl && snackbarEl.parentNode) snackbarEl.parentNode.removeChild(snackbarEl);
-    snackbarEl = null;
-  }
-  function showUndo(message, onUndo, onExpire, duration) {
-    clearSnackbar();
-    duration = duration || 30000;
-    var bar = el('div', { class: 'snackbar' },
-      el('span', { text: message }),
-      el('button', { text: 'Вернуть', onclick: async function() {
-        clearSnackbar();
-        await onUndo();
-      } })
-    );
-    document.body.appendChild(bar);
-    snackbarEl = bar;
-    snackbarTimer = setTimeout(function() {
-      clearSnackbar();
-      if (onExpire) onExpire();
-    }, duration);
-  }
-
-  /* ============ Notify ============ */
-  async function notifySettlement(settlementId, event) {
-    try {
-      var sessRes = await sb.auth.getSession();
-      var session = sessRes.data && sessRes.data.session;
-      if (!session) return;
-      await fetch(SUPABASE_URL + '/functions/v1/notify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + session.access_token,
-          'apikey': SUPABASE_ANON_KEY
-        },
-        body: JSON.stringify({ settlementId: settlementId, event: event })
-      });
-    } catch (e) { console.warn('notify failed', e); }
-  }
-
-  /* ============ Helpers ============ */
+  /* ==================== HELPERS ==================== */
   const CATEGORIES = [
-    { k: 'food', l: '🍔 Еда' }, { k: 'drinks', l: '🍻 Напитки' }, { k: 'transport', l: '🚕 Транспорт' },
-    { k: 'fun', l: '🎬 Развлечения' }, { k: 'home', l: '🏠 Жильё' }, { k: 'other', l: '📦 Прочее' }
+    { k: 'food', e: '🍔' }, { k: 'drinks', e: '🍻' }, { k: 'transport', e: '🚕' },
+    { k: 'fun', e: '🎬' }, { k: 'home', e: '🏠' }, { k: 'other', e: '📦' }
   ];
-  function catLabel(k) { var c = CATEGORIES.find(function(x) { return x.k === k; }); return c ? c.l : '📦 Прочее'; }
-  function fmtMoney(n) { var a = Math.abs(n); return (n < -0.005 ? '−' : '') + a.toFixed(2).replace('.', ',') + ' ₽'; }
-  function fmtDate(ts) {
-    var d = new Date(ts);
-    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' +
-           d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  function catEmoji(k) { const c = CATEGORIES.find(x => x.k === k); return c ? c.e : '📦'; }
+  function catLabel(k) { return catEmoji(k) + ' ' + t('cat_' + k); }
+  function fmtMoney(n, currency) {
+    const cur = currency || 'RUB';
+    const a = Math.abs(n);
+    const s = a.toLocaleString(lang === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 2 });
+    const sym = { RUB: '₽', USD: '$', EUR: '€', GBP: '£', KZT: '₸', UAH: '₴', BYN: 'Br' }[cur] || cur;
+    const sign = n < -0.005 ? '−' : '';
+    if (cur === 'USD' || cur === 'EUR' || cur === 'GBP') return sign + sym + s;
+    return sign + s + ' ' + sym;
   }
-  function fmtDateShort(ts) {
-    var d = new Date(ts), now = new Date();
-    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' });
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'short' });
+  }
+  function fmtDateTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'short' }) +
+      ' ' + d.toLocaleTimeString(lang === 'en' ? 'en-US' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
   }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function(c) {
@@ -259,56 +860,111 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
-  /* ============ State ============ */
+  const AVATAR_COLORS = ['#4a9eff','#f39c12','#9775fa','#27ae60','#e84393','#00b894','#e74c3c','#fdcb6e','#6c5ce7','#00cec9'];
+  function avatarColor(id) {
+    if (!id) return AVATAR_COLORS[0];
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffffffff;
+    return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+  }
+  function initialOf(name) {
+    if (!name) return '?';
+    const s = String(name).trim();
+    return s ? s[0].toUpperCase() : '?';
+  }
+  function avatarHtml(profile, cls) {
+    if (!profile) profile = { id: '?', first_name: '?' };
+    const name = profile.first_name || profile.username || '?';
+    return `<div class="avatar ${cls || ''}" style="background:${avatarColor(profile.id)}">${escapeHtml(initialOf(name))}</div>`;
+  }
+
+  const PARTY_GRADIENTS = [
+    'linear-gradient(135deg,#667eea,#764ba2)',
+    'linear-gradient(135deg,#4facfe,#00f2fe)',
+    'linear-gradient(135deg,#fa709a,#fee140)',
+    'linear-gradient(135deg,#43e97b,#38f9d7)',
+    'linear-gradient(135deg,#ff9a9e,#fecfef)',
+    'linear-gradient(135deg,#a18cd1,#fbc2eb)',
+    'linear-gradient(135deg,#f6d365,#fda085)',
+    'linear-gradient(135deg,#84fab0,#8fd3f4)',
+  ];
+  function partyGradient(id) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffffffff;
+    return PARTY_GRADIENTS[Math.abs(h) % PARTY_GRADIENTS.length];
+  }
+
+  /* ==================== STATE ==================== */
   let state = {
     me: null,
     profiles: [],
     parties: [],
     friendIds: new Set(),
     loading: true,
-    authError: null
+    authError: null,
+    theme: localStorage.getItem('tusovka_theme') || 'auto',
+    screen: 'parties',
+    ctx: {},
+    editingDebtKey: null,
+    expensePeriod: 'month',
+    expenseCustomFrom: '',
+    expenseCustomTo: '',
+    expenseCategory: 'all',
+    expenseParty: 'all',
+    expenseSearch: '',
+    friendsFilter: 'all',
   };
 
   function profileName(id) {
-    var p = state.profiles.find(function(x) { return x.id === id; });
+    if (id === state.me?.id) return state.me.first_name || state.me.username || '?';
+    const p = state.profiles.find(x => x.id === id);
     if (!p) return '—';
-    var full = [p.first_name, p.last_name].filter(Boolean).join(' ').trim();
-    return full || p.username || 'Гость';
+    return p.first_name || p.username || 'Гость';
   }
+  function profileById(id) {
+    if (id === state.me?.id) return state.me;
+    return state.profiles.find(x => x.id === id);
+  }
+  function isGuest(id) {
+    const p = profileById(id);
+    return !!(p && p.is_guest);
+  }
+  function getParty(id) { return state.parties.find(p => p.id === id); }
 
+  /* ==================== AUTH ==================== */
   async function ensureAuth() {
-    var sessionRes = await sb.auth.getSession();
+    const sessionRes = await sb.auth.getSession();
     if (sessionRes.data && sessionRes.data.session) {
-      var userRes = await sb.auth.getUser();
+      const userRes = await sb.auth.getUser();
       if (userRes.data && userRes.data.user) return userRes.data.user;
     }
-    var initData = tg && tg.initData;
-    if (!initData) throw new Error('Откройте приложение через Telegram (initData отсутствует)');
-    var res = await fetch(SUPABASE_URL + '/functions/v1/telegram-auth', {
+    const initData = tg && tg.initData;
+    if (!initData) throw new Error('Open app via Telegram');
+    const res = await fetch(SUPABASE_URL + '/functions/v1/telegram-auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
       body: JSON.stringify({ initData: initData })
     });
-    var data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error || ('Ошибка авторизации HTTP ' + res.status));
-    var setRes = await sb.auth.setSession(data.session);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || ('Auth error ' + res.status));
+    const setRes = await sb.auth.setSession(data.session);
     if (setRes.error) throw setRes.error;
-    var u2 = await sb.auth.getUser();
+    const u2 = await sb.auth.getUser();
     return u2.data.user;
   }
 
+  /* ==================== DATA LOAD ==================== */
   async function fetchAllData() {
-    var results = await Promise.all([
+    const results = await Promise.all([
       sb.from('profiles').select('*').order('created_at', { ascending: true }),
       sb.from('parties').select('*').order('created_at', { ascending: false }),
       sb.from('party_members').select('*'),
       sb.from('expenses').select('*').order('date', { ascending: false }),
       sb.from('expense_participants').select('*'),
       sb.from('settlements').select('*').order('date', { ascending: false }),
-      sb.from('friendships').select('*')
+      sb.from('friendships').select('*'),
     ]);
-    var profilesRes = results[0], partiesRes = results[1], membersRes = results[2],
-        expensesRes = results[3], partsRes = results[4], settlementsRes = results[5], friendRes = results[6];
+    const [profilesRes, partiesRes, membersRes, expensesRes, partsRes, settlementsRes, friendRes] = results;
 
     if (profilesRes.error) throw profilesRes.error;
     if (partiesRes.error) throw partiesRes.error;
@@ -319,16 +975,16 @@
     if (friendRes.error) throw friendRes.error;
 
     state.profiles = profilesRes.data || [];
-    var membersByParty = {};
-    (membersRes.data || []).forEach(function(m) {
+    const membersByParty = {};
+    (membersRes.data || []).forEach(m => {
       (membersByParty[m.party_id] = membersByParty[m.party_id] || []).push(m.profile_id);
     });
-    var partsByExpense = {};
-    (partsRes.data || []).forEach(function(p) {
+    const partsByExpense = {};
+    (partsRes.data || []).forEach(p => {
       (partsByExpense[p.expense_id] = partsByExpense[p.expense_id] || []).push(p.profile_id);
     });
-    var expensesByParty = {};
-    (expensesRes.data || []).forEach(function(e) {
+    const expensesByParty = {};
+    (expensesRes.data || []).forEach(e => {
       (expensesByParty[e.party_id] = expensesByParty[e.party_id] || []).push({
         id: e.id, party_id: e.party_id, payer_id: e.payer_id,
         amount: Number(e.amount), description: e.description || '',
@@ -336,8 +992,8 @@
         participantIds: partsByExpense[e.id] || []
       });
     });
-    var settlementsByParty = {};
-    (settlementsRes.data || []).forEach(function(s) {
+    const settlementsByParty = {};
+    (settlementsRes.data || []).forEach(s => {
       (settlementsByParty[s.party_id] = settlementsByParty[s.party_id] || []).push({
         id: s.id, party_id: s.party_id, from_id: s.from_id, to_id: s.to_id,
         amount: Number(s.amount), status: s.status, date: new Date(s.date).getTime()
@@ -345,29 +1001,38 @@
     });
 
     state.parties = (partiesRes.data || [])
-      .filter(function(p) { return !p.deleted_at; })
-      .map(function(p) {
-        return {
-          id: p.id, name: p.name, created_by: p.created_by,
-          createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
-          participantIds: membersByParty[p.id] || [],
-          expenses: (expensesByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; }),
-          settlements: (settlementsByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; })
-        };
-      });
+      .filter(p => !p.deleted_at)
+      .map(p => ({
+        id: p.id, name: p.name, created_by: p.created_by,
+        currency: p.currency || 'RUB',
+        createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
+        participantIds: membersByParty[p.id] || [],
+        expenses: (expensesByParty[p.id] || []).sort((a, b) => b.date - a.date),
+        settlements: (settlementsByParty[p.id] || []).sort((a, b) => b.date - a.date),
+      }));
 
-    var uRes = await sb.auth.getUser();
+    const uRes = await sb.auth.getUser();
     if (uRes.data && uRes.data.user) {
-      state.me = state.profiles.find(function(p) { return p.id === uRes.data.user.id; }) || null;
+      state.me = state.profiles.find(p => p.id === uRes.data.user.id) || null;
+      if (state.me) {
+        if (state.me.theme) {
+          state.theme = state.me.theme;
+          applyTheme(state.me.theme, true);
+        }
+        if (state.me.language && I18N[state.me.language]) {
+          lang = state.me.language;
+        }
+      }
     }
     state.friendIds = new Set();
     if (state.me) {
-      (friendRes.data || []).forEach(function(f) {
+      (friendRes.data || []).forEach(f => {
         if (f.user_id === state.me.id) state.friendIds.add(f.friend_id);
       });
     }
   }
 
+  /* ==================== REALTIME ==================== */
   let reloadTimer = null;
   function scheduleReload() {
     clearTimeout(reloadTimer);
@@ -385,32 +1050,63 @@
     realtimeChannel.subscribe();
   }
 
+  /* ==================== ANALYTICS ==================== */
+  function trackEvent(name, props) {
+    try {
+      if (!state.me) return;
+      sb.from('analytics_events').insert({
+        user_id: state.me.id,
+        name: name,
+        props: props || {}
+      }).then(function() {}, function() {});
+    } catch (e) {}
+  }
+
+  /* ==================== NOTIFY ==================== */
+  async function notifySettlement(settlementId, event) {
+    try {
+      const sessRes = await sb.auth.getSession();
+      const session = sessRes.data && sessRes.data.session;
+      if (!session) return;
+      await fetch(SUPABASE_URL + '/functions/v1/notify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.access_token,
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ settlementId: settlementId, event: event })
+      });
+    } catch (e) { console.warn('notify failed', e); }
+  }
+
+  /* ==================== CALCULATIONS ==================== */
   function calcBalances(party) {
-    var bal = {};
-    party.participantIds.forEach(function(id) { bal[id] = 0; });
-    party.expenses.forEach(function(e) {
+    const bal = {};
+    party.participantIds.forEach(id => bal[id] = 0);
+    party.expenses.forEach(e => {
       if (e.payer_id in bal) bal[e.payer_id] += e.amount;
-      var parts = e.participantIds.filter(function(id) { return id in bal; });
+      const parts = e.participantIds.filter(id => id in bal);
       if (!parts.length) return;
-      var share = e.amount / parts.length;
-      parts.forEach(function(id) { bal[id] -= share; });
+      const share = e.amount / parts.length;
+      parts.forEach(id => bal[id] -= share);
     });
-    party.settlements.filter(function(s) { return s.status === 'confirmed'; }).forEach(function(s) {
+    party.settlements.filter(s => s.status === 'confirmed').forEach(s => {
       if (s.from_id in bal) bal[s.from_id] += s.amount;
       if (s.to_id in bal) bal[s.to_id] -= s.amount;
     });
     return bal;
   }
   function calcTransfers(bal) {
-    var creditors = Object.keys(bal).filter(function(id) { return bal[id] > 0.01; }).map(function(id) { return { id: id, v: bal[id] }; });
-    var debtors = Object.keys(bal).filter(function(id) { return bal[id] < -0.01; }).map(function(id) { return { id: id, v: -bal[id] }; });
-    creditors.sort(function(a, b) { return b.v - a.v; });
-    debtors.sort(function(a, b) { return b.v - a.v; });
-    var transfers = [];
-    var i = 0, j = 0;
+    const creditors = Object.keys(bal).filter(id => bal[id] > 0.01).map(id => ({ id, v: bal[id] }));
+    const debtors = Object.keys(bal).filter(id => bal[id] < -0.01).map(id => ({ id, v: -bal[id] }));
+    creditors.sort((a, b) => b.v - a.v);
+    debtors.sort((a, b) => b.v - a.v);
+    const transfers = [];
+    let i = 0, j = 0;
     while (i < creditors.length && j < debtors.length) {
-      var c = creditors[i], d = debtors[j];
-      var amt = Math.min(c.v, d.v);
+      const c = creditors[i], d = debtors[j];
+      const amt = Math.min(c.v, d.v);
       if (amt > 0.01) transfers.push({ from: d.id, to: c.id, amount: amt });
       c.v -= amt; d.v -= amt;
       if (c.v < 0.01) i++;
@@ -419,782 +1115,558 @@
     return transfers;
   }
   function buildTransfersView(party) {
-    var bal = calcBalances(party);
-    var derived = calcTransfers(bal);
-    var pendingByPair = {};
-    party.settlements.filter(function(s) { return s.status === 'pending'; }).forEach(function(s) {
-      var key = s.from_id + '_' + s.to_id;
+    const bal = calcBalances(party);
+    const derived = calcTransfers(bal);
+    const pendingByPair = {};
+    party.settlements.filter(s => s.status === 'pending').forEach(s => {
+      const key = s.from_id + '_' + s.to_id;
       pendingByPair[key] = (pendingByPair[key] || 0) + s.amount;
     });
-    var payments = [];
-    derived.forEach(function(t) {
-      var pendingAmt = pendingByPair[t.from + '_' + t.to] || 0;
-      var remaining = t.amount - pendingAmt;
+    const payments = [];
+    derived.forEach(t => {
+      const pendingAmt = pendingByPair[t.from + '_' + t.to] || 0;
+      const remaining = t.amount - pendingAmt;
       if (remaining > 0.01) payments.push({ from: t.from, to: t.to, amount: remaining });
     });
-    var pendings = party.settlements.filter(function(s) { return s.status === 'pending'; });
-    return { payments: payments, pendings: pendings };
+    const pendings = party.settlements.filter(s => s.status === 'pending');
+    return { payments, pendings };
   }
-  function calcNetWithFriends() {
-    if (!state.me) return [];
-    var net = {};
-    state.parties.forEach(function(party) {
-      if (party.participantIds.indexOf(state.me.id) === -1) return;
-      var bal = calcBalances(party);
-      Object.keys(bal).forEach(function(pid) {
-        if (pid === state.me.id) return;
-        net[pid] = (net[pid] || 0) + bal[pid];
+  function getGlobalBalances() {
+    if (!state.me) return { oweYou: 0, youOwe: 0 };
+    let oweYou = 0, youOwe = 0;
+    state.parties.forEach(party => {
+      if (!party.participantIds.includes(state.me.id)) return;
+      const view = buildTransfersView(party);
+      view.payments.forEach(t => {
+        if (t.to === state.me.id) oweYou += t.amount;
+        if (t.from === state.me.id) youOwe += t.amount;
       });
     });
-    var result = [];
-    Object.keys(net).forEach(function(pid) {
-      var v = net[pid];
-      if (Math.abs(v) < 0.01) return;
-      if (v > 0) result.push({ pid: pid, type: 'i_owe', amount: v });
-      else result.push({ pid: pid, type: 'owes_me', amount: -v });
+    return { oweYou, youOwe };
+  }
+  function getNetWithFriend(friendId) {
+    if (!state.me) return { owesMe: 0, iOwe: 0, net: 0 };
+    let owesMe = 0, iOwe = 0;
+    state.parties.forEach(party => {
+      if (!party.participantIds.includes(state.me.id)) return;
+      if (!party.participantIds.includes(friendId)) return;
+      const view = buildTransfersView(party);
+      view.payments.forEach(t => {
+        if (t.from === state.me.id && t.to === friendId) iOwe += t.amount;
+        else if (t.from === friendId && t.to === state.me.id) owesMe += t.amount;
+      });
     });
-    result.sort(function(a, b) { return b.amount - a.amount; });
-    return result;
+    return { owesMe, iOwe, net: owesMe - iOwe };
   }
-
-  let screen = 'main';
-  let ctx = {};
-  function go(name, context) { screen = name; ctx = context || {}; render(); }
-  function render() {
-    hideMain(); setBack(null);
-    var app = document.getElementById('app');
-    app.innerHTML = '';
-    if (state.loading) { app.appendChild(el('div', { class: 'loader', text: 'Загрузка…' })); return; }
-    if (state.authError) {
-      app.appendChild(el('div', { class: 'empty', text: 'Ошибка: ' + state.authError }));
-      app.appendChild(el('button', { class: 'btn', text: 'Повторить', onclick: function() { init(); } }));
-      return;
-    }
-    var screens = {
-      main: renderMain, parties: renderParties, friends: renderFriends, createParty: renderCreateParty,
-      party: renderParty, expenseForm: renderExpenseForm, settle: renderSettle,
-      history: renderHistory, myExpenses: renderMyExpenses, joinParty: renderJoinParty
-    };
-    (screens[screen] || renderMain)(app);
-  }
-  function backButton(app, target, context) {
-    app.appendChild(el('div', { class: 'back-btn', text: '← Назад',
-      onclick: function() { haptic('light'); go(target, context); } }));
-  }
-
-  function renderMain(app) {
-    app.appendChild(el('h1', { text: 'Тусовка' }));
-    app.appendChild(el('button', { class: 'btn', text: 'Мои тусовки', onclick: function() { haptic('light'); go('parties'); } }));
-    app.appendChild(el('button', { class: 'btn', text: 'Добавить тусовку', onclick: function() { haptic('light'); go('createParty'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Присоединиться по ссылке/коду', onclick: function() { haptic('light'); go('joinParty'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Друзья', onclick: function() { haptic('light'); go('friends'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Мои расходы', onclick: function() { haptic('light'); go('myExpenses'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Все расходы', onclick: function() { haptic('light'); go('history'); } }));
-
-    var net = calcNetWithFriends();
-    if (net.length > 0) {
-      app.appendChild(el('div', { class: 'section-title', text: 'Взаимозачёт по всем тусовкам' }));
-      net.forEach(function(n) {
-        app.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: profileName(n.pid) }),
-            el('strong', { class: n.type === 'owes_me' ? 'positive' : 'negative',
-              text: n.type === 'owes_me' ? ('должен(на) вам ' + fmtMoney(n.amount)) : ('вы должны ' + fmtMoney(n.amount)) })
-          )
-        ));
+  function getFriendDebtDetail(friendId) {
+    const result = { iOweItems: [], owesMeItems: [], pendingToMe: [], pendingFromMe: [], history: [] };
+    if (!state.me) return result;
+    state.parties.forEach(party => {
+      if (!party.participantIds.includes(state.me.id)) return;
+      if (!party.participantIds.includes(friendId)) return;
+      const view = buildTransfersView(party);
+      view.payments.forEach(t => {
+        if (t.from === state.me.id && t.to === friendId) {
+          result.iOweItems.push({ partyId: party.id, partyName: party.name, amount: t.amount });
+        } else if (t.from === friendId && t.to === state.me.id) {
+          result.owesMeItems.push({ partyId: party.id, partyName: party.name, amount: t.amount });
+        }
       });
-    }
-  }
-
-  function renderParties(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Мои тусовки' }));
-    app.appendChild(el('button', { class: 'btn', text: '+ Создать тусовку', onclick: function() { haptic('light'); go('createParty'); } }));
-    if (!state.parties.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'У вас пока нет тусовок' }));
-      return;
-    }
-    state.parties.forEach(function(p) {
-      var total = p.expenses.reduce(function(s, e) { return s + e.amount; }, 0);
-      var myPending = p.settlements.filter(function(s) { return s.status === 'pending' && state.me && s.to_id === state.me.id; }).length;
-      app.appendChild(el('div', { class: 'list-item clickable', onclick: function() { haptic('light'); go('party', { partyId: p.id }); } },
-        el('div', { style: { flex: 1, minWidth: 0 } },
-          el('div', { html: '<strong>' + escapeHtml(p.name) + '</strong>' + (myPending > 0 ? '<span class="badge pending">' + myPending + ' на подтверждение</span>' : '') }),
-          el('div', { class: 'muted', text: p.participantIds.length + ' чел. · ' + fmtMoney(total) })
-        ),
-        el('span', { text: '→' })
-      ));
-    });
-  }
-
-  function renderFriends(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Друзья' }));
-
-    if (state.me) {
-      var meUser = state.me.username ? ' (@' + state.me.username + ')' : '';
-      app.appendChild(el('div', { class: 'my-banner' },
-        el('span', {}, 'Вы — ', el('strong', { text: profileName(state.me.id) + meUser }))
-      ));
-    }
-
-    // Долги между вами
-    var net = calcNetWithFriends();
-    var netMap = {};
-    net.forEach(function(n) { netMap[n.pid] = n; });
-    app.appendChild(el('div', { class: 'section-title', text: 'Долги между вами' }));
-    if (!net.length) {
-      app.appendChild(el('div', { class: 'muted', style: { marginBottom: '12px' }, text: 'Активных долгов нет' }));
-    } else {
-      var owesMe = 0, iOwe = 0;
-      net.forEach(function(n) {
-        if (n.type === 'owes_me') owesMe += n.amount; else iOwe += n.amount;
-      });
-      app.appendChild(el('div', { class: 'card' },
-        el('div', { class: 'row' }, el('span', { text: 'Вам должны' }), el('strong', { class: 'positive', text: fmtMoney(owesMe) })),
-        el('div', { class: 'row', style: { marginTop: '6px' } }, el('span', { text: 'Вы должны' }), el('strong', { class: 'negative', text: fmtMoney(iOwe) }))
-      ));
-      net.forEach(function(n) {
-        app.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: profileName(n.pid) }),
-            el('strong', { class: n.type === 'owes_me' ? 'positive' : 'negative',
-              text: n.type === 'owes_me' ? ('должен(на) вам ' + fmtMoney(n.amount)) : ('вы должны ' + fmtMoney(n.amount)) })
-          )
-        ));
-      });
-    }
-
-    app.appendChild(el('div', { class: 'info-box', text:
-      'Приватность: гости по имени видны только вам. Реальные пользователи видны, только если вы добавили их по @username или вы вместе в одной тусовке.' }));
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Добавить по @username в Telegram' }));
-    var userInp = el('input', { placeholder: '@username друга' });
-    app.appendChild(userInp);
-    var addByUsernameFn = async function() {
-      var val = userInp.value.trim();
-      if (!val) { haptic('error'); alertDialog('Введите @username'); return; }
-      var r = await sb.rpc('add_friend_by_username', { p_username: val });
-      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
-      userInp.value = '';
-      await fetchAllData(); haptic('success'); alertDialog('Друг добавлен!'); render();
-    };
-    app.appendChild(el('button', { class: 'btn', text: 'Добавить по @username', onclick: addByUsernameFn }));
-
-    app.appendChild(el('button', { class: 'btn secondary', text: '📤 Пригласить друга в Telegram', onclick: function() {
-      shareUrl('https://t.me/' + BOT_USERNAME, 'Привет! Заходи в приложение «Тусовка» — будем делить расходы. Открой бота и зайди в мини-апп, затем скажи мне свой @username, чтобы я добавил тебя в друзья.');
-    } }));
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Добавить гостя (виден только вам)' }));
-    var guestInp = el('input', { placeholder: 'Имя гостя (например: Костя)' });
-    app.appendChild(guestInp);
-    var addGuestFn = async function() {
-      var name = guestInp.value.trim();
-      if (!name) { haptic('error'); alertDialog('Введите имя'); return; }
-      if (state.profiles.some(function(f) { return profileName(f.id).toLowerCase() === name.toLowerCase(); })) {
-        haptic('error'); alertDialog('Такой друг уже есть'); return;
-      }
-      var res = await sb.from('profiles').insert({
-        first_name: name, is_guest: true, created_by: state.me ? state.me.id : null
-      });
-      if (res.error) { haptic('error'); alertDialog(res.error.message); return; }
-      guestInp.value = '';
-      await fetchAllData(); haptic('success'); render();
-    };
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Добавить гостя', onclick: addGuestFn }));
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Видимые вам люди (' + state.profiles.length + ')' }));
-    state.profiles.forEach(function(f) {
-      var isMe = state.me && state.me.id === f.id;
-      var isFriend = state.friendIds.has(f.id);
-      var canDelete = !isMe && (f.is_guest || isFriend);
-      var uname = f.username ? (' @' + f.username) : '';
-      var n = netMap[f.id];
-      app.appendChild(el('div', { class: 'list-item' },
-        el('div', { class: 'left', style: { flexDirection: 'column', alignItems: 'flex-start', gap: '2px' } },
-          el('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap' } },
-            el('span', { text: profileName(f.id) + uname }),
-            isMe ? el('span', { class: 'badge confirmed', text: 'это я' }) : null,
-            f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null,
-            isFriend ? el('span', { class: 'badge confirmed', text: 'друг' }) : null
-          ),
-          n ? el('div', { class: 'muted',
-            text: n.type === 'owes_me' ? ('должен(на) вам ' + fmtMoney(n.amount)) : ('вы должны ' + fmtMoney(n.amount)) }) : null
-        ),
-        canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
-          onclick: function() {
-            confirmDialog('Удалить "' + profileName(f.id) + '"?', async function() {
-              var r = await sb.rpc('delete_friend_or_guest', { p_profile_id: f.id });
-              if (r.error) { haptic('error'); alertDialog(r.error.message || 'Не удалось удалить'); return; }
-              if (r.data && r.data.ok === false) { haptic('error'); alertDialog(r.data.message || 'Не удалось удалить'); return; }
-              await fetchAllData(); haptic('success'); render();
+      party.settlements.forEach(s => {
+        if (s.status === 'pending') {
+          if (s.from_id === state.me.id && s.to_id === friendId) {
+            result.pendingFromMe.push({ id: s.id, partyId: party.id, partyName: party.name, amount: s.amount, date: s.date });
+          } else if (s.from_id === friendId && s.to_id === state.me.id) {
+            result.pendingToMe.push({ id: s.id, partyId: party.id, partyName: party.name, amount: s.amount, date: s.date });
+          }
+        } else if (s.status === 'confirmed') {
+          if ((s.from_id === state.me.id && s.to_id === friendId) ||
+              (s.from_id === friendId && s.to_id === state.me.id)) {
+            result.history.push({
+              id: s.id, partyId: party.id, partyName: party.name,
+              fromId: s.from_id, toId: s.to_id, amount: s.amount, date: s.date
             });
           }
-        }) : null
-      ));
+        }
+      });
+    });
+    return result;
+  }
+  function getMyFriends() {
+    if (!state.me) return [];
+    const seen = new Set();
+    const result = [];
+    state.profiles.forEach(p => {
+      if (p.id === state.me.id) return;
+      if (seen.has(p.id)) return;
+      const isFriend = state.friendIds.has(p.id);
+      const isMyGuest = p.is_guest && p.created_by === state.me.id;
+      if (isFriend || isMyGuest) {
+        seen.add(p.id);
+        result.push(p);
+      }
+    });
+    return result;
+  }
+  function getAllExpenses() {
+    if (!state.me) return [];
+    const result = [];
+    state.parties.forEach(party => {
+      if (!party.participantIds.includes(state.me.id)) return;
+      party.expenses.forEach(e => {
+        result.push({ ...e, partyName: party.name, currency: party.currency });
+      });
+    });
+    return result;
+  }
+  function getMyTransfers() {
+    if (!state.me) return [];
+    const result = [];
+    state.parties.forEach(party => {
+      if (!party.participantIds.includes(state.me.id)) return;
+      party.settlements.forEach(s => {
+        if (s.from_id === state.me.id || s.to_id === state.me.id) {
+          result.push({ ...s, partyName: party.name, partyId: party.id, currency: party.currency });
+        }
+      });
+    });
+    result.sort((a, b) => b.date - a.date);
+    return result;
+  }
+  function periodStart(period) {
+    const now = new Date();
+    if (period === 'week') { const d = new Date(now); d.setDate(d.getDate() - 6); d.setHours(0,0,0,0); return d.getTime(); }
+    if (period === 'month') { const d = new Date(now); d.setDate(d.getDate() - 29); d.setHours(0,0,0,0); return d.getTime(); }
+    return null;
+  }
+  function getFilteredExpenses() {
+    if (!state.me) return [];
+    let from = null, to = null;
+    if (state.expensePeriod === 'week') from = periodStart('week');
+    else if (state.expensePeriod === 'month') from = periodStart('month');
+    else if (state.expensePeriod === 'custom') {
+      from = state.expenseCustomFrom ? new Date(state.expenseCustomFrom + 'T00:00:00').getTime() : null;
+      to = state.expenseCustomTo ? new Date(state.expenseCustomTo + 'T23:59:59').getTime() : null;
+    }
+    const q = state.expenseSearch.trim().toLowerCase();
+    return getAllExpenses().filter(e => {
+      // Only my expenses (where I'm payer or participant)
+      if (e.payer_id !== state.me.id && !e.participantIds.includes(state.me.id)) return false;
+      if (from && e.date < from) return false;
+      if (to && e.date > to) return false;
+      if (state.expenseCategory !== 'all' && e.category !== state.expenseCategory) return false;
+      if (state.expenseParty !== 'all' && e.party_id !== state.expenseParty) return false;
+      if (q) {
+        const payer = profileName(e.payer_id).toLowerCase();
+        if (!(e.description || '').toLowerCase().includes(q) && !payer.includes(q)) return false;
+      }
+      return true;
     });
   }
 
-  function renderCreateParty(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Новая тусовка' }));
-    var nameInput = el('input', { placeholder: 'Название (например: Пятница)' });
-    app.appendChild(nameInput);
-    if (state.profiles.length < 2) {
-      app.appendChild(el('div', { class: 'empty', text: 'Нужно минимум 2 участника (вы + хотя бы один друг/гость)' }));
-      app.appendChild(el('button', { class: 'btn', text: 'Перейти к друзьям', onclick: function() { go('friends'); } }));
+  /* ==================== ROUTER ==================== */
+  function go(screen, ctx) {
+    state.screen = screen;
+    state.ctx = ctx || {};
+    state.editingDebtKey = null;
+    render();
+  }
+  function render() {
+    hideMain(); setBack(null);
+    const header = document.getElementById('header');
+    const app = document.getElementById('app');
+    const tabbar = document.getElementById('tabbar');
+    header.innerHTML = '';
+    app.innerHTML = '';
+    tabbar.innerHTML = '';
+    tabbar.style.display = 'none';
+
+    if (state.loading) {
+      app.appendChild(el('div', { class: 'loader', text: 'Загрузка…' }));
       return;
     }
-    app.appendChild(el('div', { class: 'section-title', text: 'Участники' }));
-    var selected = new Set();
-    if (state.me) selected.add(state.me.id);
-    state.profiles.forEach(function(f) {
-      var cb = el('input', { type: 'checkbox' });
-      cb.checked = state.me && f.id === state.me.id;
-      cb.onchange = function() { haptic('selection'); if (cb.checked) selected.add(f.id); else selected.delete(f.id); };
-      app.appendChild(el('label', { class: 'list-item clickable' },
-        el('div', { class: 'left' }, cb, document.createTextNode(profileName(f.id)))
-      ));
-    });
-    var createFn = async function() {
-      var name = nameInput.value.trim();
-      if (!name) { haptic('error'); alertDialog('Введите название'); return; }
-      if (selected.size < 2) { haptic('error'); alertDialog('Выберите минимум 2 участников'); return; }
-      if (!state.me) { haptic('error'); alertDialog('Профиль не загружен'); return; }
-      var r = await sb.rpc('create_party', {
-        p_name: name,
-        p_member_ids: Array.from(selected)
-      });
-      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
-      var party = r.data;
-      await fetchAllData(); haptic('success'); go('party', { partyId: party.id });
-    };
-    app.appendChild(el('button', { class: 'btn', text: 'Создать тусовку', style: { marginTop: '12px' }, onclick: createFn }));
-    setMain('Создать тусовку', createFn);
-  }
-
-  function renderParty(app) {
-    var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
-    if (!party) { go('main'); return; }
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: party.name }));
-    var total = party.expenses.reduce(function(s, e) { return s + e.amount; }, 0);
-    app.appendChild(el('div', { class: 'total', text: fmtMoney(total) }));
-    app.appendChild(el('div', { class: 'actions' },
-      el('button', { class: 'btn', text: 'Добавить расход', onclick: function() { haptic('light'); go('expenseForm', { partyId: party.id }); } }),
-      el('button', { class: 'btn secondary', text: 'Переводы', onclick: function() { haptic('light'); go('settle', { partyId: party.id }); } })
-    ));
-
-    var inviteLink = 'https://t.me/' + BOT_USERNAME + '?startapp=party_' + party.id;
-    app.appendChild(el('div', { class: 'actions' },
-      el('button', { class: 'btn secondary', text: '📤 Пригласить', onclick: function() {
-        shareUrl(inviteLink, 'Присоединяйся к тусовке «' + party.name + '»!');
-        haptic('success');
-      } }),
-      el('button', { class: 'btn secondary', text: '📋 Ссылка', onclick: function() {
-        copyToClipboard(inviteLink);
-        alertDialog('Ссылка скопирована:\n' + inviteLink);
-      } })
-    ));
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Участники (' + party.participantIds.length + ')' }));
-    var bal = calcBalances(party);
-    party.participantIds.forEach(function(pid) {
-      var b = bal[pid] || 0;
-      var cls = b > 0.01 ? 'positive' : b < -0.01 ? 'negative' : 'muted';
-      var txt = Math.abs(b) < 0.01 ? '0 ₽' : (b > 0 ? '+' : '') + fmtMoney(b);
-      app.appendChild(el('div', { class: 'list-item' },
-        el('div', { class: 'left' },
-          el('span', { text: profileName(pid) }),
-          state.me && state.me.id === pid ? el('span', { class: 'badge confirmed', text: 'я' }) : null
-        ),
-        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-          el('strong', { class: cls, text: txt }),
-          party.created_by === (state.me && state.me.id) && pid !== (state.me && state.me.id) ? el('button', {
-            class: 'btn small', text: '✕', style: { padding: '4px 8px', fontSize: '12px' },
-            onclick: function() { tryRemoveParticipant(party, pid); }
-          }) : null
-        )
-      ));
-    });
-    app.appendChild(el('div', { class: 'section-title', text: 'Расходы (' + party.expenses.length + ')' }));
-    if (!party.expenses.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'Расходов пока нет' }));
-    } else {
-      party.expenses.forEach(function(exp) {
-        var parts = exp.participantIds.map(function(id) { return profileName(id); }).join(', ');
-        app.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('div', { style: { flex: 1, minWidth: 0 } },
-              el('div', { style: { fontWeight: 500 }, text: catLabel(exp.category) + ' · ' + (exp.description || 'Без описания') }),
-              el('div', { class: 'muted', style: { marginTop: '2px' }, text: profileName(exp.payer_id) + ' заплатил · ' + fmtDateShort(exp.date) }),
-              el('div', { class: 'muted', style: { marginTop: '2px', fontSize: '12px' }, text: 'Участники: ' + parts })
-            ),
-            el('strong', { text: fmtMoney(exp.amount) })
-          ),
-          el('div', { class: 'actions', style: { marginTop: '10px', marginBottom: 0 } },
-            el('button', { class: 'btn small secondary', text: '✏️ Изменить', onclick: function() { haptic('light'); go('expenseForm', { partyId: party.id, expenseId: exp.id }); } }),
-            el('button', { class: 'btn small danger', text: 'Удалить', onclick: function() {
-              confirmDialog('Удалить расход?', async function() {
-                await sb.from('expenses').delete().eq('id', exp.id);
-                await fetchAllData(); haptic('success'); render();
-              });
-            } })
-          )
-        ));
-      });
+    if (state.authError) {
+      app.appendChild(el('div', { class: 'empty', text: state.authError }));
+      app.appendChild(el('button', { class: 'btn primary', text: 'Retry', onclick: init }));
+      return;
     }
-    app.appendChild(el('button', { class: 'btn danger', text: 'Удалить тусовку', style: { marginTop: '24px' },
-      onclick: function() {
-        confirmDialog('Удалить тусовку? Её можно будет вернуть в течение 30 секунд.', async function() {
-          var r = await sb.from('parties').update({ deleted_at: new Date().toISOString() }).eq('id', party.id);
-          if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
-          await fetchAllData(); haptic('success'); go('main');
-          showUndo('Тусовка «' + party.name + '» удалена', async function() {
-            var rr = await sb.from('parties').update({ deleted_at: null }).eq('id', party.id);
-            if (rr.error) { alertDialog(rr.error.message); return; }
-            await fetchAllData(); haptic('success'); go('party', { partyId: party.id });
-          }, async function() {
-            try { await sb.rpc('purge_party', { p_party_id: party.id }); } catch (e) {}
-          }, 30000);
+    if (!state.me) {
+      app.appendChild(el('div', { class: 'empty', text: 'Profile not loaded' }));
+      return;
+    }
+
+    const screens = {
+      parties: renderParties,
+      expenses: renderExpenses,
+      friends: renderFriends,
+      profile: renderProfile,
+      party: renderParty,
+      expenseForm: renderExpenseForm,
+      settle: renderSettle,
+      friendDebt: renderFriendDebt,
+      createParty: renderCreateParty,
+      joinParty: renderJoinParty,
+      theme: renderTheme,
+      pro: renderPro,
+      addFriend: renderAddFriend,
+    };
+
+    const tabScreens = ['parties', 'expenses', 'friends', 'profile'];
+    const isTab = tabScreens.includes(state.screen);
+
+    const screenFn = screens[state.screen] || renderParties;
+    const result = screenFn(app) || {};
+
+    // Header
+    if (result.back) {
+      header.appendChild(el('div', { class: 'back', text: '←', onclick: function() { haptic('light'); go(result.back.screen, result.back.ctx); } }));
+    }
+    header.appendChild(el('div', { class: 'title', text: result.title || '' }));
+    if (result.action) {
+      header.appendChild(el('div', { class: 'action', text: '+', onclick: function() { haptic('light'); go(result.action.screen, result.action.ctx); } }));
+    }
+
+    // Tabbar
+    if (isTab) {
+      tabbar.style.display = 'flex';
+      const activeTab = state.screen;
+      const pendingToMe = state.parties.reduce((count, party) => {
+        return count + party.settlements.filter(s => s.status === 'pending' && s.to_id === state.me.id).length;
+      }, 0);
+      const tabs = [
+        { id: 'parties', ico: '🎉', label: t('tab_parties') },
+        { id: 'expenses', ico: '💸', label: t('tab_expenses') },
+        { id: 'friends', ico: '👥', label: t('tab_friends'), badge: pendingToMe },
+        { id: 'profile', ico: '👤', label: t('tab_profile') },
+      ];
+      tabs.forEach(tab => {
+        const tabEl = el('div', {
+          class: 'tab' + (activeTab === tab.id ? ' active' : ''),
+          onclick: function() { haptic('light'); go(tab.id); }
         });
-      }
-    }));
-  }
-  async function tryRemoveParticipant(party, pid) {
-    var name = profileName(pid);
-    if (party.expenses.some(function(e) { return e.payer_id === pid; })) {
-      alertDialog('Сначала удалите/переназначьте расходы, оплаченные ' + name); return;
-    }
-    confirmDialog('Убрать ' + name + ' из тусовки?', async function() {
-      await sb.from('party_members').delete().eq('party_id', party.id).eq('profile_id', pid);
-      var expIds = party.expenses.map(function(e) { return e.id; });
-      if (expIds.length) await sb.from('expense_participants').delete().in('expense_id', expIds).eq('profile_id', pid);
-      await sb.from('settlements').delete().eq('party_id', party.id).or('from_id.eq.' + pid + ',to_id.eq.' + pid);
-      await fetchAllData(); haptic('success'); render();
-    });
-  }
-
-  function renderExpenseForm(app) {
-    var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
-    if (!party) { go('main'); return; }
-    var editing = ctx.expenseId ? party.expenses.find(function(e) { return e.id === ctx.expenseId; }) : null;
-    var isEdit = !!editing;
-    backButton(app, 'party', { partyId: party.id }); setBack(function() { go('party', { partyId: party.id }); });
-    app.appendChild(el('h2', { text: isEdit ? 'Изменить расход' : 'Новый расход' }));
-    app.appendChild(el('div', { class: 'section-title', text: 'Кто заплатил' }));
-    var payerSel = el('select');
-    party.participantIds.forEach(function(pid) { payerSel.appendChild(el('option', { value: pid, text: profileName(pid) })); });
-    if (isEdit) payerSel.value = editing.payer_id;
-    else if (state.me) payerSel.value = state.me.id;
-    app.appendChild(payerSel);
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Сумма' }));
-    var amountInp = el('input', { type: 'number', placeholder: '0', min: '0', step: '0.01', inputmode: 'decimal' });
-    if (isEdit) amountInp.value = editing.amount;
-    app.appendChild(amountInp);
-    var chips = el('div', { class: 'chips' });
-    [100, 300, 500, 1000, 2000, 5000].forEach(function(a) {
-      chips.appendChild(el('button', { class: 'chip', text: String(a),
-        onclick: function() { amountInp.value = a; haptic('selection'); } }));
-    });
-    app.appendChild(chips);
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Категория' }));
-    var catSel = el('select');
-    CATEGORIES.forEach(function(c) { catSel.appendChild(el('option', { value: c.k, text: c.l })); });
-    if (isEdit) catSel.value = editing.category || 'other';
-    app.appendChild(catSel);
-
-    app.appendChild(el('div', { class: 'section-title', text: 'За что' }));
-    var descInp = el('input', { placeholder: 'Например: ужин в кафе' });
-    if (isEdit) descInp.value = editing.description || '';
-    app.appendChild(descInp);
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Когда' }));
-    var dateInp = el('input', { type: 'datetime-local' });
-    dateInp.value = toLocalDatetime(isEdit ? editing.date : Date.now());
-    app.appendChild(dateInp);
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Кто участвовал' }));
-    var selectedParts = new Set(isEdit ? editing.participantIds : party.participantIds);
-    party.participantIds.forEach(function(pid) {
-      var cb = el('input', { type: 'checkbox' });
-      cb.checked = selectedParts.has(pid);
-      cb.onchange = function() { haptic('selection'); if (cb.checked) selectedParts.add(pid); else selectedParts.delete(pid); };
-      app.appendChild(el('label', { class: 'list-item clickable' },
-        el('div', { class: 'left' }, cb, document.createTextNode(profileName(pid)))
-      ));
-    });
-
-    var saveFn = async function() {
-      var amount = parseFloat(amountInp.value);
-      if (!amount || amount <= 0 || isNaN(amount)) { haptic('error'); alertDialog('Введите корректную сумму'); return; }
-      if (!selectedParts.size) { haptic('error'); alertDialog('Выберите хотя бы одного участника'); return; }
-      var dateVal = dateInp.value ? new Date(dateInp.value).toISOString() : new Date().toISOString();
-      var expData = {
-        party_id: party.id, payer_id: payerSel.value, amount: amount,
-        description: descInp.value.trim(), category: catSel.value, date: dateVal
-      };
-      var expId = editing ? editing.id : null;
-      if (isEdit) {
-        var uRes = await sb.from('expenses').update(expData).eq('id', editing.id);
-        if (uRes.error) { haptic('error'); alertDialog(uRes.error.message); return; }
-        await sb.from('expense_participants').delete().eq('expense_id', editing.id);
-      } else {
-        var iRes = await sb.from('expenses').insert(expData).select('id').single();
-        if (iRes.error) { haptic('error'); alertDialog(iRes.error.message); return; }
-        expId = iRes.data.id;
-      }
-      var parts = Array.from(selectedParts).map(function(pid) { return { expense_id: expId, profile_id: pid }; });
-      var pErrRes = await sb.from('expense_participants').insert(parts);
-      if (pErrRes.error) { haptic('error'); alertDialog(pErrRes.error.message); return; }
-      await fetchAllData(); haptic('success'); go('party', { partyId: party.id });
-    };
-    app.appendChild(el('button', { class: 'btn', text: 'Сохранить', style: { marginTop: '12px' }, onclick: saveFn }));
-    setMain('Сохранить', saveFn);
-  }
-
-  function renderSettle(app) {
-    var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
-    if (!party) { go('main'); return; }
-    backButton(app, 'party', { partyId: party.id }); setBack(function() { go('party', { partyId: party.id }); });
-    app.appendChild(el('h2', { text: 'Переводы' }));
-    if (!state.me) { app.appendChild(el('div', { class: 'empty', text: 'Профиль не загружен' })); return; }
-    var view = buildTransfersView(party);
-    var payments = view.payments, pendings = view.pendings;
-
-    app.appendChild(el('div', { class: 'section-title', text: 'К оплате' }));
-    if (!payments.length && !pendings.length) {
-      app.appendChild(el('div', { class: 'empty', text: '✅ Все расчёты завершены' }));
-    } else if (!payments.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'Все переводы ожидают подтверждения' }));
-    } else {
-      payments.forEach(function(t) {
-        var iAmDebtor = t.from === state.me.id;
-        var iAmCreditor = t.to === state.me.id;
-        var row = el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('div', {},
-              el('div', { html: '<strong>' + escapeHtml(profileName(t.from)) + '</strong> → <strong>' + escapeHtml(profileName(t.to)) + '</strong>' }),
-              el('div', { class: 'muted', style: { marginTop: '2px' }, text: 'перевести' })
-            ),
-            el('strong', { text: fmtMoney(t.amount) })
-          )
-        );
-        if (iAmDebtor) {
-          row.appendChild(el('button', { class: 'btn small', text: 'Я перевёл(а) ✓', style: { marginTop: '10px' }, onclick: function() {
-            var input = el('input', { type: 'number', value: t.amount.toFixed(2), step: '0.01', min: '0.01', style: { marginTop: '8px', marginBottom: '8px' } });
-            var wrap = el('div', {}, input,
-              el('div', { class: 'actions', style: { marginBottom: '10px' } },
-                el('button', { class: 'btn small success', text: 'Отметить', onclick: async function() {
-                  var amt = parseFloat(input.value);
-                  if (!amt || amt <= 0 || isNaN(amt)) { haptic('error'); alertDialog('Сумма некорректна'); return; }
-                  var r = await sb.from('settlements').insert({
-                    party_id: party.id, from_id: t.from, to_id: t.to, amount: amt, status: 'pending'
-                  }).select('id').single();
-                  if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
-                  notifySettlement(r.data.id, 'pending');
-                  await fetchAllData(); haptic('success'); render();
-                } }),
-                el('button', { class: 'btn small secondary', text: 'Отмена', onclick: function() { render(); } })
-              )
-            );
-            row.querySelector('button').replaceWith(wrap);
-          } }));
-        } else if (iAmCreditor) {
-          row.appendChild(el('div', { class: 'muted', style: { marginTop: '8px' }, text: 'Ждём, пока должник отметит перевод' }));
-        }
-        app.appendChild(row);
+        if (tab.badge > 0) tabEl.appendChild(el('div', { class: 'tab-badge', text: String(tab.badge) }));
+        tabEl.appendChild(el('div', { class: 'ico', text: tab.ico }));
+        tabEl.appendChild(el('div', { text: tab.label }));
+        tabbar.appendChild(tabEl);
       });
     }
+  }
 
-    app.appendChild(el('div', { class: 'section-title', text: 'Ожидают подтверждения (' + pendings.length + ')' }));
-    if (!pendings.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'Нет переводов, ожидающих подтверждения' }));
+  /* ==================== SCREEN: PARTIES (main tab) ==================== */
+  function renderParties(app) {
+    const now = Date.now();
+    const from = periodStart('month');
+    const monthTotal = getAllExpenses().filter(e => e.date >= from).reduce((s, e) => s + e.amount, 0);
+    const { oweYou, youOwe } = getGlobalBalances();
+
+    app.appendChild(el('div', { class: 'summary' },
+      el('div', { class: 'lbl', text: t('parties_total_spent') }),
+      el('div', { class: 'amt', text: fmtMoney(monthTotal) }),
+      el('div', { class: 'sub', text: t('parties_last_30_days') }),
+      el('div', { class: 'row' },
+        el('div', { onclick: function() { state.friendsFilter = 'owe_me'; go('friends'); }, style: { cursor: 'pointer' } },
+          el('div', { class: 'k', text: t('parties_owe_you') }),
+          el('div', { class: 'v positive', text: fmtMoney(oweYou) })
+        ),
+        el('div', { onclick: function() { state.friendsFilter = 'i_owe'; go('friends'); }, style: { cursor: 'pointer' } },
+          el('div', { class: 'k', text: t('parties_you_owe') }),
+          el('div', { class: 'v negative', text: fmtMoney(youOwe) })
+        )
+      )
+    ));
+
+    app.appendChild(el('div', { class: 'section-title', text: t('parties_my_parties') }));
+
+    if (!state.parties.length) {
+      app.appendChild(el('div', { class: 'empty', text: t('parties_no_parties') }));
     } else {
-      pendings.sort(function(a, b) { return b.date - a.date; }).forEach(function(s) {
-        var iAmCreditor = s.to_id === state.me.id;
-        var iAmDebtor = s.from_id === state.me.id;
-        var card = el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('div', {},
-              el('div', { html: '<strong>' + escapeHtml(profileName(s.from_id)) + '</strong> → <strong>' + escapeHtml(profileName(s.to_id)) + '</strong>' }),
-              el('div', { class: 'muted', style: { marginTop: '2px' }, text: fmtDate(s.date) })
-            ),
-            el('strong', { text: fmtMoney(s.amount) })
-          )
-        );
-        if (iAmCreditor) {
-          card.appendChild(el('div', { class: 'actions', style: { marginTop: '10px', marginBottom: 0 } },
-            el('button', { class: 'btn small success', text: '✓ Получил(а)', onclick: function() {
-              confirmDialog('Подтвердить получение ' + fmtMoney(s.amount) + ' от ' + profileName(s.from_id) + '?', async function() {
-                var r = await sb.from('settlements').update({ status: 'confirmed' }).eq('id', s.id);
-                if (r.error) { alertDialog(r.error.message); return; }
-                notifySettlement(s.id, 'confirmed');
-                await fetchAllData(); haptic('success'); render();
-              });
-            } }),
-            el('button', { class: 'btn small danger', text: '✗ Не получил(а)', onclick: function() {
-              confirmDialog('Отклонить перевод? Долг вернётся к ' + profileName(s.from_id) + '.', async function() {
-                var r = await sb.from('settlements').update({ status: 'rejected' }).eq('id', s.id);
-                if (r.error) { alertDialog(r.error.message); return; }
-                notifySettlement(s.id, 'rejected');
-                await fetchAllData(); haptic('success'); render();
-              });
-            } })
-          ));
-        } else if (iAmDebtor) {
-          card.appendChild(el('div', { class: 'muted', style: { marginTop: '8px' }, text: 'Ждёт подтверждения от ' + profileName(s.to_id) }));
-          card.appendChild(el('button', { class: 'btn small secondary', text: 'Отменить свой перевод', style: { marginTop: '8px' }, onclick: function() {
-            confirmDialog('Отменить этот перевод?', async function() {
-              await sb.from('settlements').delete().eq('id', s.id);
-              await fetchAllData(); haptic('success'); render();
-            });
-          } }));
-        } else {
-          card.appendChild(el('div', { class: 'muted', style: { marginTop: '8px' }, text: 'Ждёт подтверждения от ' + profileName(s.to_id) }));
-        }
+      state.parties.forEach(p => {
+        const total = p.expenses.reduce((s, e) => s + e.amount, 0);
+        const members = p.participantIds.slice(0, 4).map(id => profileById(id)).filter(Boolean);
+        const cats = [];
+        p.expenses.forEach(e => {
+          const em = catEmoji(e.category);
+          if (cats.indexOf(em) === -1 && cats.length < 4) cats.push(em);
+        });
+        const card = el('div', {
+          class: 'party-card',
+          style: { background: partyGradient(p.id) },
+          onclick: function() { haptic('light'); go('party', { partyId: p.id }); }
+        });
+        card.appendChild(el('div', { class: 'name', text: p.name }));
+        card.appendChild(el('div', { class: 'meta', text: p.participantIds.length + ' ' + t('parties_members') }));
+        card.appendChild(el('div', { class: 'total', text: fmtMoney(total, p.currency) }));
+        const foot = el('div', { class: 'foot' });
+        foot.appendChild(el('div', { class: 'cats', html: cats.map(c => '<span>' + c + '</span>').join('') }));
+        const stack = el('div', { class: 'avatar-stack' });
+        members.forEach(m => stack.appendChild(el('div', { class: 'avatar sm', html: '', style: { background: avatarColor(m.id) }, text: initialOf(m.first_name || m.username) })));
+        foot.appendChild(stack);
+        card.appendChild(foot);
         app.appendChild(card);
       });
     }
 
-    app.appendChild(el('div', { class: 'section-title', text: 'История подтверждённых' }));
-    var confirmed = party.settlements.filter(function(s) { return s.status === 'confirmed'; });
-    if (!confirmed.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'Пока ничего не подтверждено' }));
-    } else {
-      confirmed.forEach(function(s) {
-        app.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: profileName(s.from_id) + ' → ' + profileName(s.to_id) }),
-            el('strong', { text: fmtMoney(s.amount) })
-          ),
-          el('div', { class: 'muted', style: { marginTop: '2px' }, text: fmtDate(s.date) })
-        ));
-      });
-    }
-  }
+    app.appendChild(el('div', { class: 'spacer' }));
+    app.appendChild(el('button', { class: 'btn secondary', text: t('parties_join_by_code'), onclick: function() { go('joinParty'); } }));
 
-  function renderMyExpenses(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Мои расходы' }));
-    if (!state.me) { app.appendChild(el('div', { class: 'empty', text: 'Профиль не загружен' })); return; }
-    app.appendChild(el('div', { class: 'my-banner' },
-      el('span', {}, 'Вы — ', el('strong', { text: profileName(state.me.id) }))
-    ));
-    app.appendChild(el('div', { class: 'section-title', text: 'Период' }));
-    var today = new Date();
-    var firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    var fromInp = el('input', { type: 'date' });
-    var toInp = el('input', { type: 'date' });
-    fromInp.value = toDateInput(firstOfMonth);
-    toInp.value = toDateInput(today);
-    app.appendChild(el('div', { class: 'row', style: { gap: '8px' } },
-      el('div', { style: { flex: 1 } }, el('div', { class: 'muted', text: 'С' }), fromInp),
-      el('div', { style: { flex: 1 } }, el('div', { class: 'muted', text: 'По' }), toInp)
-    ));
-    var contentEl = el('div'); app.appendChild(contentEl);
-
-    function update() {
-      contentEl.innerHTML = '';
-      var from = fromInp.value ? new Date(fromInp.value + 'T00:00:00').getTime() : 0;
-      var to = toInp.value ? new Date(toInp.value + 'T23:59:59').getTime() : Date.now();
-      var totalPaid = 0, totalMyShare = 0, totalOwedToMe = 0, totalIOwe = 0;
-      var myExpenses = [], myTransfers = [], toConfirm = [];
-      state.parties.forEach(function(party) {
-        var bal = calcBalances(party);
-        var myBal = bal[state.me.id] || 0;
-        if (myBal > 0.01) totalOwedToMe += myBal;
-        else if (myBal < -0.01) totalIOwe += -myBal;
-        party.expenses.forEach(function(e) {
-          if (e.date < from || e.date > to) return;
-          var isPayer = e.payer_id === state.me.id;
-          var isPart = e.participantIds.indexOf(state.me.id) !== -1;
-          if (!isPayer && !isPart) return;
-          if (isPayer) totalPaid += e.amount;
-          if (isPart) totalMyShare += e.amount / e.participantIds.length;
-          myExpenses.push(Object.assign({}, e, { partyName: party.name, isPayer: isPayer, isPart: isPart }));
-        });
-        party.settlements.forEach(function(s) {
-          if (s.date < from || s.date > to) return;
-          if (s.from_id === state.me.id || s.to_id === state.me.id) {
-            myTransfers.push(Object.assign({}, s, { partyName: party.name, iAmDebtor: s.from_id === state.me.id }));
-          }
-          if (s.status === 'pending' && s.to_id === state.me.id) {
-            toConfirm.push(Object.assign({}, s, { partyName: party.name, partyId: party.id }));
-          }
-        });
-      });
-      contentEl.appendChild(el('div', { class: 'section-title', text: 'Сводка за период' }));
-      contentEl.appendChild(el('div', { class: 'card' },
-        el('div', { class: 'row' }, el('span', { text: 'Я оплатил(а)' }), el('strong', { text: fmtMoney(totalPaid) })),
-        el('div', { class: 'row', style: { marginTop: '6px' } }, el('span', { text: 'Моя доля' }), el('strong', { text: fmtMoney(totalMyShare) })),
-        el('div', { class: 'row', style: { marginTop: '6px' } }, el('span', { text: 'Мне должны' }), el('strong', { class: 'positive', text: fmtMoney(totalOwedToMe) })),
-        el('div', { class: 'row', style: { marginTop: '6px' } }, el('span', { text: 'Я должен(на)' }), el('strong', { class: 'negative', text: fmtMoney(totalIOwe) }))
-      ));
-      if (toConfirm.length) {
-        contentEl.appendChild(el('div', { class: 'section-title', text: 'Требуют подтверждения (' + toConfirm.length + ')' }));
-        toConfirm.forEach(function(s) {
-          contentEl.appendChild(el('div', { class: 'card' },
-            el('div', { class: 'row' },
-              el('div', {},
-                el('div', { html: '<strong>' + escapeHtml(profileName(s.from_id)) + '</strong> → Вы' }),
-                el('div', { class: 'muted', style: { marginTop: '2px' }, text: s.partyName + ' · ' + fmtDate(s.date) })
-              ),
-              el('strong', { text: fmtMoney(s.amount) })
-            ),
-            el('button', { class: 'btn small', text: 'Перейти к подтверждению', style: { marginTop: '8px' },
-              onclick: function() { go('settle', { partyId: s.partyId }); } })
-          ));
-        });
-      }
-      contentEl.appendChild(el('div', { class: 'section-title', text: 'Мои расходы (' + myExpenses.length + ')' }));
-      if (!myExpenses.length) contentEl.appendChild(el('div', { class: 'empty', text: 'Нет расходов за этот период' }));
-      else myExpenses.sort(function(a, b) { return b.date - a.date; }).forEach(function(e) {
-        contentEl.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: catLabel(e.category) + ' · ' + (e.description || 'Без описания') }),
-            el('strong', { text: fmtMoney(e.amount) })
-          ),
-          el('div', { class: 'muted', style: { marginTop: '4px' }, text: e.partyName + ' · ' + fmtDate(e.date) }),
-          el('div', { class: 'muted', style: { marginTop: '2px', fontSize: '12px' },
-            text: e.isPayer ? ('Вы заплатили' + (e.isPart ? ', и участвовали' : '')) : ('Вы участвовали (доля ' + fmtMoney(e.amount / e.participantIds.length) + ')') })
-        ));
-      });
-      contentEl.appendChild(el('div', { class: 'section-title', text: 'Мои переводы (' + myTransfers.length + ')' }));
-      if (!myTransfers.length) contentEl.appendChild(el('div', { class: 'empty', text: 'Нет переводов за этот период' }));
-      else myTransfers.sort(function(a, b) { return b.date - a.date; }).forEach(function(t) {
-        var other = t.iAmDebtor ? profileName(t.to_id) : profileName(t.from_id);
-        var dir = t.iAmDebtor ? 'Вы →' : '← Вам';
-        var status = t.status === 'confirmed' ? '✓ подтверждено' : t.status === 'rejected' ? '✗ отклонено' : '⏳ ожидает подтверждения';
-        contentEl.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: dir + ' ' + other }),
-            el('strong', { text: fmtMoney(t.amount) })
-          ),
-          el('div', { class: 'muted', style: { marginTop: '4px' }, text: t.partyName + ' · ' + fmtDate(t.date) }),
-          el('div', { class: 'muted', style: { marginTop: '2px', fontSize: '12px' }, text: status })
-        ));
-      });
-    }
-    fromInp.onchange = update; toInp.onchange = update;
-    update();
-  }
-
-  function renderJoinParty(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Присоединиться к тусовке' }));
-    app.appendChild(el('div', { class: 'muted', style: { marginBottom: '12px' },
-      text: 'Вставьте ссылку-приглашение или код party_xxxxxxxx-xxxx-...' }));
-    var inp = el('input', { placeholder: 'https://t.me/...?startapp=party_... или party_...' });
-    app.appendChild(inp);
-    var joinFn = async function() {
-      var val = inp.value.trim();
-      if (!val) { haptic('error'); alertDialog('Введите ссылку или код'); return; }
-      val = val.replace(/^.*party_/, '').replace(/[^a-zA-Z0-9-]/g, '');
-      if (!val) { haptic('error'); alertDialog('Не удалось распознать код тусовки'); return; }
-      try {
-        var r = await sb.rpc('join_party', { p_party_id: val });
-        if (r.error) throw r.error;
-        await fetchAllData(); haptic('success');
-        go('party', { partyId: val });
-      } catch (e) {
-        haptic('error'); alertDialog('Не удалось присоединиться: ' + (e.message || e));
-      }
+    return {
+      title: t('tab_parties'),
+      action: { screen: 'createParty' },
     };
-    app.appendChild(el('button', { class: 'btn', text: 'Присоединиться', onclick: joinFn }));
-    setMain('Присоединиться', joinFn);
   }
 
-  function renderHistory(app) {
-    backButton(app, 'main'); setBack(function() { go('main'); });
-    app.appendChild(el('h2', { text: 'Все расходы' }));
-    var partySel = el('select');
-    partySel.appendChild(el('option', { value: 'all', text: 'Все тусовки' }));
-    state.parties.forEach(function(p) { partySel.appendChild(el('option', { value: p.id, text: p.name })); });
-    app.appendChild(partySel);
-    var periodSel = el('select');
-    [{ k: 'all', l: 'За всё время' }, { k: 'month', l: 'За месяц' }, { k: 'week', l: 'За неделю' }].forEach(function(o) {
-      periodSel.appendChild(el('option', { value: o.k, text: o.l }));
+  /* ==================== SCREEN: PARTY ==================== */
+  function renderParty(app) {
+    const party = getParty(state.ctx.partyId);
+    if (!party) { go('parties'); return; }
+
+    const total = party.expenses.reduce((s, e) => s + e.amount, 0);
+    const members = party.participantIds.map(id => profileById(id)).filter(Boolean);
+    const pendingInParty = party.settlements.filter(s => s.status === 'pending' && s.to_id === state.me.id).length;
+
+    const header = el('div', { class: 'party-card no-click', style: { background: partyGradient(party.id) } });
+    header.appendChild(el('div', { class: 'name', text: party.name }));
+    header.appendChild(el('div', { class: 'meta', text: party.participantIds.length + ' ' + t('parties_members') }));
+    header.appendChild(el('div', { class: 'total', text: fmtMoney(total, party.currency) }));
+    const foot = el('div', { class: 'foot' });
+    const cats = [];
+    party.expenses.forEach(e => { const em = catEmoji(e.category); if (cats.indexOf(em) === -1 && cats.length < 5) cats.push(em); });
+    foot.appendChild(el('div', { class: 'cats', html: cats.map(c => '<span>' + c + '</span>').join('') }));
+    const stack = el('div', { class: 'avatar-stack' });
+    members.slice(0, 4).forEach(m => stack.appendChild(el('div', { class: 'avatar sm', text: initialOf(m.first_name || m.username), style: { background: avatarColor(m.id) } })));
+    foot.appendChild(stack);
+    header.appendChild(foot);
+    app.appendChild(header);
+
+    app.appendChild(el('div', { class: 'spacer' }));
+
+    const actions = el('div', { style: { display: 'flex', gap: '8px', marginBottom: '8px' } });
+    actions.appendChild(el('button', { class: 'btn primary', text: t('party_add_expense'), style: { flex: '2' }, onclick: function() { go('expenseForm', { partyId: party.id }); } }));
+    const settleBtn = el('button', { class: 'btn secondary', style: { flex: '1' }, onclick: function() { go('settle', { partyId: party.id }); } });
+    settleBtn.textContent = t('party_settlements') + (pendingInParty > 0 ? ' (' + pendingInParty + ')' : '');
+    actions.appendChild(settleBtn);
+    app.appendChild(actions);
+
+    app.appendChild(el('button', { class: 'btn secondary', text: t('party_invite'), onclick: function() {
+      const link = 'https://t.me/' + BOT_USERNAME + '?startapp=party_' + party.id;
+      shareUrl(link, t('invite_text').replace('%s', party.name));
+      haptic('success');
+    } }));
+
+    // Participants with balances
+    app.appendChild(el('div', { class: 'section-title', text: t('party_participants') }));
+    const bal = calcBalances(party);
+    party.participantIds.forEach(pid => {
+      const prof = profileById(pid);
+      if (!prof) return;
+      const b = bal[pid] || 0;
+      const cls = b > 0.01 ? 'positive' : b < -0.01 ? 'negative' : 'muted';
+      const txt = Math.abs(b) < 0.01 ? '—' : (b > 0 ? '+' : '−') + fmtMoney(Math.abs(b), party.currency).replace('−', '');
+      const row = el('div', { class: 'list-item' });
+      row.appendChild(el('div', { class: 'avatar', text: initialOf(prof.first_name || prof.username), style: { background: avatarColor(prof.id) } }));
+      const info = el('div', { class: 'info' });
+      const nm = el('div', { class: 'nm', text: prof.first_name || prof.username || '?' });
+      if (pid === state.me.id) nm.appendChild(el('span', { class: 'badge accent', text: t('party_me') }));
+      if (prof.is_guest) nm.appendChild(el('span', { class: 'badge', text: t('friends_guest') }));
+      info.appendChild(nm);
+      info.appendChild(el('div', { class: 'sub', text: t('party_balance') }));
+      row.appendChild(info);
+      row.appendChild(el('div', { class: cls, style: { fontWeight: '700', fontSize: '15px' }, text: txt }));
+      app.appendChild(row);
     });
-    app.appendChild(periodSel);
-    var searchInp = el('input', { placeholder: 'Поиск по описанию или имени' });
-    app.appendChild(searchInp);
-    var listEl = el('div'); app.appendChild(listEl);
 
-    function updateList() {
-      listEl.innerHTML = '';
-      var now = Date.now();
-      var cutoff = 0;
-      if (periodSel.value === 'month') cutoff = now - 30 * 24 * 3600 * 1000;
-      else if (periodSel.value === 'week') cutoff = now - 7 * 24 * 3600 * 1000;
-      var q = searchInp.value.trim().toLowerCase();
-      var all = [];
-      state.parties.forEach(function(p) {
-        if (partySel.value !== 'all' && p.id !== partySel.value) return;
-        p.expenses.forEach(function(e) {
-          if (e.date < cutoff) return;
-          var payer = profileName(e.payer_id).toLowerCase();
-          var desc = (e.description || '').toLowerCase();
-          if (q && desc.indexOf(q) === -1 && payer.indexOf(q) === -1) return;
-          all.push(Object.assign({}, e, { partyName: p.name }));
-        });
-      });
-      if (!all.length) { listEl.appendChild(el('div', { class: 'empty', text: 'Расходов не найдено' })); return; }
-      all.sort(function(a, b) { return b.date - a.date; });
-      listEl.appendChild(el('div', { class: 'total', text: fmtMoney(all.reduce(function(s, e) { return s + e.amount; }, 0)) }));
-      all.forEach(function(exp) {
-        listEl.appendChild(el('div', { class: 'card' },
-          el('div', { class: 'row' },
-            el('span', { text: catLabel(exp.category) + ' · ' + (exp.description || 'Без описания') }),
-            el('strong', { text: fmtMoney(exp.amount) })
-          ),
-          el('div', { class: 'muted', style: { marginTop: '4px' },
-            text: exp.partyName + ' · ' + profileName(exp.payer_id) + ' · ' + fmtDate(exp.date) })
-        ));
+    // Expenses
+    app.appendChild(el('div', { class: 'section-title', text: t('party_expenses') + ' (' + party.expenses.length + ')' }));
+    if (!party.expenses.length) {
+      app.appendChild(el('div', { class: 'empty', text: t('party_no_expenses') }));
+    } else {
+      party.expenses.forEach(exp => {
+        const row = el('div', { class: 'exp clickable', onclick: function() { go('expenseForm', { partyId: party.id, expenseId: exp.id }); } });
+        row.appendChild(el('div', { class: 'em', text: catEmoji(exp.category) }));
+        const info = el('div', { class: 'info' });
+        info.appendChild(el('div', { class: 'nm', text: exp.description || '—' }));
+        info.appendChild(el('div', { class: 'sub', text: profileName(exp.payer_id) + ' · ' + fmtDate(exp.date) }));
+        row.appendChild(info);
+        row.appendChild(el('div', { class: 'sum', text: fmtMoney(exp.amount, party.currency) }));
+        app.appendChild(row);
       });
     }
-    partySel.onchange = updateList; periodSel.onchange = updateList; searchInp.oninput = updateList;
-    updateList();
+
+    app.appendChild(el('div', { class: 'spacer-lg' }));
+    app.appendChild(el('button', { class: 'btn danger', text: t('party_delete'), onclick: function() { deleteParty(party); } }));
+
+    return {
+      title: party.name,
+      back: { screen: 'parties' },
+    };
   }
 
-  async function init() {
-    state.loading = true; state.authError = null; render();
-    try {
-      await ensureAuth();
-      await fetchAllData();
-      state.loading = false;
-      render();
-      setupRealtime();
+  /* ==================== SCREEN: EXPENSE FORM ==================== */
+  function renderExpenseForm(app) {
+    const party = getParty(state.ctx.partyId);
+    if (!party) { go('parties'); return; }
+    const editing = state.ctx.expenseId ? party.expenses.find(e => e.id === state.ctx.expenseId) : null;
+    const isEdit = !!editing;
 
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
-        var sp = tg.initDataUnsafe.start_param;
-        if (sp.indexOf('party_') === 0) {
-          var pid = sp.substring(6).replace(/[^a-zA-Z0-9-]/g, '');
-          try {
-            var jr = await sb.rpc('join_party', { p_party_id: pid });
-            if (jr.error) throw jr.error;
-            await fetchAllData();
-            var joined = state.parties.find(function(p) { return p.id === pid; });
-            haptic('success');
-            if (joined) alertDialog('Вы присоединились к тусовке «' + joined.name + '»');
-            go('party', { partyId: pid });
-          } catch (e) {
-            console.error('join start_param failed', e);
-            alertDialog('Не удалось присоединиться: ' + (e.message || e));
-          }
-        }
+    app.appendChild(el('div', { class: 'section-title', text: t('form_who_paid') }));
+    const payerSel = el('select');
+    party.participantIds.forEach(pid => {
+      const p = profileById(pid);
+      if (p) payerSel.appendChild(el('option', { value: pid, text: p.first_name || p.username || '?' }));
+    });
+    if (isEdit) payerSel.value = editing.payer_id;
+    else payerSel.value = state.me.id;
+    app.appendChild(payerSel);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('form_amount') }));
+    const amountInp = el('input', { type: 'number', placeholder: '0', min: '0', step: '0.01', inputmode: 'decimal', style: { fontSize: '22px', fontWeight: '700' } });
+    if (isEdit) amountInp.value = editing.amount;
+    app.appendChild(amountInp);
+
+    const chips = el('div', { class: 'chips' });
+    [100, 300, 500, 1000, 2000, 5000].forEach(a => {
+      chips.appendChild(el('button', { class: 'chip', text: String(a), onclick: function() { amountInp.value = a; haptic('selection'); } }));
+    });
+    app.appendChild(chips);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('form_category') }));
+    const catSel = el('select');
+    CATEGORIES.forEach(c => catSel.appendChild(el('option', { value: c.k, text: catLabel(c.k) })));
+    if (isEdit) catSel.value = editing.category || 'other';
+    app.appendChild(catSel);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('form_description') }));
+    const descInp = el('input', { type: 'text', placeholder: t('form_description_placeholder') });
+    if (isEdit) descInp.value = editing.description || '';
+    app.appendChild(descInp);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('form_when') }));
+    const dateInp = el('input', { type: 'datetime-local' });
+    dateInp.value = toLocalDatetime(isEdit ? editing.date : Date.now());
+    app.appendChild(dateInp);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('form_who_participated') }));
+    const selectedParts = new Set(isEdit ? editing.participantIds : party.participantIds);
+    party.participantIds.forEach(pid => {
+      const p = profileById(pid);
+      if (!p) return;
+      const cb = el('input', { type: 'checkbox' });
+      cb.checked = selectedParts.has(pid);
+      cb.style.display = 'none';
+      const item = el('label', { class: 'check-item' + (cb.checked ? ' on' : '') });
+      item.appendChild(cb);
+      item.appendChild(el('div', { class: 'chk', text: cb.checked ? '✓' : '' }));
+      item.appendChild(el('div', { class: 'avatar sm', text: initialOf(p.first_name || p.username), style: { background: avatarColor(p.id) } }));
+      item.appendChild(el('div', { style: { flex: '1', fontSize: '14px', fontWeight: '600' }, text: p.first_name || p.username || '?' }));
+      cb.onchange = function() { haptic('selection'); if (cb.checked) selectedParts.add(pid); else selectedParts.delete(pid); item.classList.toggle('on', cb.checked); item.querySelector('.chk').textContent = cb.checked ? '✓' : ''; };
+      app.appendChild(item);
+    });
+
+    app.appendChild(el('div', { class: 'spacer' }));
+    const saveBtn = el('button', { class: 'btn primary', text: t('save') });
+    saveBtn.onclick = async function() {
+      const amount = parseFloat(amountInp.value);
+      if (!amount || amount <= 0 || isNaN(amount)) { haptic('error'); alertDialog(t('amount_invalid')); return; }
+      if (!selectedParts.size) { haptic('error'); alertDialog(t('no_participants')); return; }
+      const dateVal = dateInp.value ? new Date(dateInp.value).toISOString() : new Date().toISOString();
+      const expData = {
+        party_id: party.id, payer_id: payerSel.value, amount: amount,
+        description: descInp.value.trim(), category: catSel.value, date: dateVal
+      };
+      let expId;
+      if (isEdit) {
+        const uRes = await sb.from('expenses').update(expData).eq('id', editing.id);
+        if (uRes.error) { haptic('error'); alertDialog(uRes.error.message); return; }
+        await sb.from('expense_participants').delete().eq('expense_id', editing.id);
+        expId = editing.id;
+      } else {
+        const iRes = await sb.from('expenses').insert(expData).select('id').single();
+        if (iRes.error) { haptic('error'); alertDialog(iRes.error.message); return; }
+        expId = iRes.data.id;
+        trackEvent('expense_added', { amount: amount, category: catSel.value });
       }
-    } catch (e) {
-      console.error(e);
-      state.loading = false;
-      state.authError = e.message || String(e);
-      render();
+      const parts = Array.from(selectedParts).map(pid => ({ expense_id: expId, profile_id: pid }));
+      const pRes = await sb.from('expense_participants').insert(parts);
+      if (pRes.error) { haptic('error'); alertDialog(pRes.error.message); return; }
+      await fetchAllData();
+      haptic('success');
+      go('party', { partyId: party.id });
+    };
+    app.appendChild(saveBtn);
+
+    if (isEdit) {
+      app.appendChild(el('button', { class: 'btn danger', text: t('delete'), style: { marginTop: '8px' }, onclick: function() {
+        confirmDialog(t('delete_expense_confirm'), async function() {
+          await sb.from('expenses').delete().eq('id', editing.id);
+          await fetchAllData();
+          haptic('success');
+          go('party', { partyId: party.id });
+        });
+      } }));
     }
+
+    return {
+      title: isEdit ? t('form_edit_expense') : t('form_new_expense'),
+      back: { screen: 'party', ctx: { partyId: party.id } },
+    };
   }
-  init();
-})();
-</script>
-</body>
-</html>
+
+  /* ==================== SCREEN: SETTLE (in-party) ==================== */
+  function renderSettle(app) {
+    const party = getParty(state.ctx.partyId);
+    if (!party) { go('parties'); return; }
+
+    const view = buildTransfersView(party);
+    const myPayments = view.payments.filter(t => t.from === state.me.id || t.to === state.me.id);
+    const pendToMe = party.settlements.filter(s => s.status === 'pending' && s.to_id === state.me.id);
+    const pendFromMe = party.settlements.filter(s => s.status === 'pending' && s.from_id === state.me.id);
+    const hist = party.settlements.filter(s => s.status === 'confirmed' && (s.from_id === state.me.id || s.to_id === state.me.id));
+
+    const oweYou = myPayments.filter(t => t.to === state.me.id).reduce((s, t) => s + t.amount, 0);
+    const youOwe = myPayments.filter(t => t.from === state.me.id).reduce((s, t) => s + t.amount, 0);
+
+    app.appendChild(el('div', { class: 'summary' },
+      el('div', { class: 'row' },
+        el('div', {}, el('div', { class: 'k', text: t('settle_owe_you') }), el('div', { class: 'v positive', text: fmtMoney(oweYou, party.currency) })),
+        el('div', {}, el('div', { class: 'k', text: t('settle_you_owe') }), el('div', { class: 'v negative', text: fmtMoney(youOwe, party.currency) }))
+      )
+    ));
+
+    const myToPay = myPayments.filter(t => t.from === state.me.id);
+    const myToReceive = myPayments.filter(t => t.to === state.me.id);
+
+    if (myToPay.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_to_pay') }));
+      myToPay.forEach(t => {
+        app.appendChild(renderTransferActionCard(party, t, 'debtor'));
+      });
+    }
+    if (myToReceive.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_owe_you_block') }));
+      myToReceive.forEach(t => {
+        app.appendChild(renderTransferActionCard(party, t, 'creditor'));
+      });
+    }
+    if (pendToMe.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_awaiting_confirm') + ' (' + pendToMe.length + ')' }));
+      pendToMe.forEach(s => app.appendChild(renderPendingCard(party, s, 'creditor')));
+    }
+    if (pendFromMe.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_you_marked') + ' (' + pendFromMe.length + ')' }));
+      pendFromMe.forEach(s => app.appendChild(renderPendingCard(party, s, 'debtor')));
+    }
+    if (!myToPay.length && !myToReceive.length && !pendToMe.length && !pendFromMe.length) {
+      app.appendChild(el('div', { class: 'empty', text: t('settle_all_settled') }));
+    }
+
+    app.appendChild(el('div', { class: 'section-title', text: t('settle_history') }));
+    if (!hist.length) {
+      app.appendChild(el('div', { class: 'empty', text: t('settle_nothing_yet') }));
+    } else {
+      hist.forEach(s => {
+        app.appendChild(el('div', { class: 'debt-card', style: { opacity: '0.75' } },
+          el('div', { class: 'head' },
+            el('div', { class: 'names', html: '<span>' + escapeHtml(profileName(s.from_id)) + '</span> → <span>' + escapeHtml(profileName(s.to_id)) + '</span>' }),
+            el('div', { class: 'amount', text: fmtMoney(s.amount, party.currency) })
+          ),
+          el('div', { class: 'meta', text: fmtDateTime
