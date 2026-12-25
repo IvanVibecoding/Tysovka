@@ -1669,4 +1669,964 @@
             el('div', { class: 'names', html: '<span>' + escapeHtml(profileName(s.from_id)) + '</span> → <span>' + escapeHtml(profileName(s.to_id)) + '</span>' }),
             el('div', { class: 'amount', text: fmtMoney(s.amount, party.currency) })
           ),
-          el('div', { class: 'meta', text: fmtDateTime
+          el('div', { class: 'meta', text: fmtDateTime(s.date) + ' · ✓' })
+        ));
+      });
+    }
+
+    return {
+      title: t('settle_title'),
+      back: { screen: 'party', ctx: { partyId: party.id } },
+    };
+  }
+
+  function renderTransferActionCard(party, transfer, role) {
+    const from = profileById(transfer.from);
+    const to = profileById(transfer.to);
+    const fromName = from ? (from.first_name || from.username || '?') : '?';
+    const toName = to ? (to.first_name || to.username || '?') : '?';
+    const creditorIsGuest = to && to.is_guest;
+    const debtorIsGuest = from && from.is_guest;
+    const key = 'T_' + party.id + '_' + transfer.from + '_' + transfer.to;
+    const editing = state.editingDebtKey === key;
+
+    const card = el('div', { class: 'debt-card' });
+    const head = el('div', { class: 'head' });
+    const names = el('div', { class: 'names' });
+    if (from) names.appendChild(el('div', { class: 'avatar sm', text: initialOf(fromName), style: { background: avatarColor(from.id) } }));
+    names.appendChild(el('span', { text: fromName }));
+    names.appendChild(el('span', { style: { color: 'var(--text-3)' }, text: '→' }));
+    if (to) names.appendChild(el('div', { class: 'avatar sm', text: initialOf(toName), style: { background: avatarColor(to.id) } }));
+    names.appendChild(el('span', { text: toName }));
+    head.appendChild(names);
+    head.appendChild(el('div', { class: 'amount', text: fmtMoney(transfer.amount, party.currency) }));
+    card.appendChild(head);
+    card.appendChild(el('div', { class: 'meta', text: party.name }));
+
+    if (role === 'debtor') {
+      if (editing) {
+        const inp = el('input', { type: 'number', id: 'pay-amount-' + key, value: transfer.amount.toFixed(2), step: '0.01', min: '0.01' });
+        const actions = el('div', { class: 'pay-input' });
+        actions.appendChild(inp);
+        if (creditorIsGuest) {
+          actions.appendChild(el('button', { class: 'btn small success', text: t('settle_paid_cash_btn'), onclick: function() { markPaid(party, transfer, inp.value, true); } }));
+        } else {
+          actions.appendChild(el('button', { class: 'btn small success', text: t('settle_mark'), onclick: function() { markPaid(party, transfer, inp.value, false); } }));
+        }
+        actions.appendChild(el('button', { class: 'btn small secondary', text: t('cancel'), onclick: function() { state.editingDebtKey = null; render(); } }));
+        card.appendChild(actions);
+        setTimeout(() => { const i = document.getElementById('pay-amount-' + key); if (i) { i.focus(); i.select(); } }, 50);
+      } else {
+        const btn = el('button', { class: 'btn small primary', text: creditorIsGuest ? t('settle_i_paid_cash') : t('settle_i_paid'), style: { marginTop: '10px', width: '100%' }, onclick: function() { haptic('light'); state.editingDebtKey = key; render(); } });
+        card.appendChild(btn);
+      }
+    } else {
+      // creditor
+      if (debtorIsGuest) {
+        if (editing) {
+          const inp = el('input', { type: 'number', id: 'pay-amount-' + key, value: transfer.amount.toFixed(2), step: '0.01', min: '0.01' });
+          const actions = el('div', { class: 'pay-input' });
+          actions.appendChild(inp);
+          actions.appendChild(el('button', { class: 'btn small success', text: t('settle_got_cash_btn'), onclick: function() { markPaid(party, transfer, inp.value, true); } }));
+          actions.appendChild(el('button', { class: 'btn small secondary', text: t('cancel'), onclick: function() { state.editingDebtKey = null; render(); } }));
+          card.appendChild(actions);
+          setTimeout(() => { const i = document.getElementById('pay-amount-' + key); if (i) { i.focus(); i.select(); } }, 50);
+        } else {
+          card.appendChild(el('button', { class: 'btn small success', text: t('settle_got_it_cash'), style: { marginTop: '10px', width: '100%' }, onclick: function() { haptic('light'); state.editingDebtKey = key; render(); } }));
+        }
+      } else {
+        card.appendChild(el('div', { class: 'dim', text: t('settle_waiting_debtor') }));
+      }
+    }
+
+    return card;
+  }
+
+  function renderPendingCard(party, s, role) {
+    const card = el('div', { class: 'debt-card' });
+    card.appendChild(el('div', { class: 'head' },
+      el('div', { class: 'names', html: '<span>' + escapeHtml(profileName(s.from_id)) + '</span> → <span>' + escapeHtml(profileName(s.to_id)) + '</span>' }),
+      el('div', { class: 'amount', text: fmtMoney(s.amount, party.currency) })
+    ));
+    card.appendChild(el('div', { class: 'meta', text: fmtDateTime(s.date) }));
+    const actions = el('div', { class: 'actions' });
+    if (role === 'creditor') {
+      actions.appendChild(el('button', { class: 'btn small success', text: t('settle_got_it'), onclick: function() {
+        confirmDialog(t('settle_confirm_msg') + ' ' + fmtMoney(s.amount, party.currency) + '?', function() { confirmReceived(s.id); });
+      } }));
+      actions.appendChild(el('button', { class: 'btn small danger', text: t('settle_didnt_get'), onclick: function() {
+        confirmDialog(t('settle_reject_msg') + ' ' + profileName(s.from_id) + '.', function() { rejectPending(s.id); });
+      } }));
+    } else {
+      actions.appendChild(el('button', { class: 'btn small secondary', text: t('settle_cancel_pending'), onclick: function() {
+        confirmDialog(t('settle_cancel_msg'), function() { deletePending(s.id); });
+      } }));
+    }
+    card.appendChild(actions);
+    return card;
+  }
+
+  /* ==================== SCREEN: EXPENSES (tab) ==================== */
+  function renderExpenses(app) {
+    const { oweYou, youOwe } = getGlobalBalances();
+    const list = getFilteredExpenses();
+    const sum = list.reduce((s, e) => s + e.amount, 0);
+    const net = sum - oweYou + youOwe;
+
+    app.appendChild(el('div', { class: 'summary' },
+      el('div', { class: 'lbl', text: t('expenses_total') }),
+      el('div', { class: 'amt-wrap' },
+        el('div', { class: 'amt', text: fmtMoney(sum) }),
+        el('div', { class: 'brackets', html: '(<span class="plus">+' + fmtMoney(oweYou) + '</span> / <span class="minus">−' + fmtMoney(youOwe) + '</span>)' })
+      ),
+      el('div', { class: 'net-line', html: t('expenses_net') + ': <b>' + fmtMoney(net) + '</b>' }),
+      el('div', { class: 'formula', text: fmtMoney(sum) + ' − ' + fmtMoney(oweYou) + ' + ' + fmtMoney(youOwe) })
+    ));
+
+    // Period
+    app.appendChild(el('div', { class: 'section-title', text: t('expenses_period') }));
+    const periods = [
+      { id: 'week', label: t('expenses_week') },
+      { id: 'month', label: t('expenses_month') },
+      { id: 'all', label: t('expenses_all') },
+      { id: 'custom', label: t('expenses_custom') },
+    ];
+    const periodChips = el('div', { class: 'chips' });
+    periods.forEach(p => {
+      periodChips.appendChild(el('div', {
+        class: 'chip' + (state.expensePeriod === p.id ? ' active' : ''),
+        text: p.label,
+        onclick: function() { state.expensePeriod = p.id; render(); }
+      }));
+    });
+    app.appendChild(periodChips);
+
+    if (state.expensePeriod === 'custom') {
+      const fromInp = el('input', { type: 'date', value: state.expenseCustomFrom || toDateInput(Date.now() - 29*24*3600*1000), style: { flex: '1' } });
+      const toInp = el('input', { type: 'date', value: state.expenseCustomTo || toDateInput(Date.now()), style: { flex: '1' } });
+      fromInp.onchange = function() { state.expenseCustomFrom = fromInp.value; render(); };
+      toInp.onchange = function() { state.expenseCustomTo = toInp.value; render(); };
+      app.appendChild(el('div', { style: { display: 'flex', gap: '8px', marginBottom: '10px' } }, fromInp, toInp));
+    }
+
+    // Filters
+    app.appendChild(el('div', { class: 'section-title', text: t('expenses_filters') }));
+    const searchInp = el('input', { type: 'text', placeholder: t('expenses_search_placeholder'), value: state.expenseSearch });
+    searchInp.oninput = function() { state.expenseSearch = searchInp.value; refreshExpensesList(); };
+    app.appendChild(searchInp);
+
+    const partySel = el('select', { style: { marginTop: '8px', marginBottom: '8px' } });
+    partySel.appendChild(el('option', { value: 'all', text: t('expenses_all_parties') }));
+    state.parties.forEach(p => partySel.appendChild(el('option', { value: p.id, text: p.name })));
+    partySel.value = state.expenseParty;
+    partySel.onchange = function() { state.expenseParty = partySel.value; render(); };
+    app.appendChild(partySel);
+
+    const catChips = el('div', { class: 'chips' });
+    catChips.appendChild(el('div', { class: 'chip' + (state.expenseCategory === 'all' ? ' active' : ''), text: t('cat_all'), onclick: function() { state.expenseCategory = 'all'; render(); } }));
+    CATEGORIES.forEach(c => {
+      catChips.appendChild(el('div', {
+        class: 'chip' + (state.expenseCategory === c.k ? ' active' : ''),
+        text: catLabel(c.k),
+        onclick: function() { state.expenseCategory = c.k; render(); }
+      }));
+    });
+    app.appendChild(catChips);
+
+    // List
+    app.appendChild(el('div', { id: 'expenses-list-container' }));
+
+    // My transfers
+    app.appendChild(el('div', { class: 'section-title', text: t('expenses_my_transfers') }));
+    const myTransfers = getMyTransfers();
+    if (!myTransfers.length) {
+      app.appendChild(el('div', { class: 'empty', text: t('settle_nothing_yet') }));
+    } else {
+      myTransfers.forEach(s => {
+        const iAmDebtor = s.from_id === state.me.id;
+        const otherName = iAmDebtor ? profileName(s.to_id) : profileName(s.from_id);
+        const dirText = iAmDebtor ? '→ ' + otherName : '← ' + otherName;
+        let status;
+        if (s.status === 'confirmed') status = '✓';
+        else if (s.status === 'rejected') status = '✗';
+        else status = '⏳';
+        app.appendChild(el('div', { class: 'debt-card' },
+          el('div', { class: 'head' },
+            el('div', { class: 'names', text: dirText }),
+            el('div', { class: 'amount', text: fmtMoney(s.amount, s.currency) })
+          ),
+          el('div', { class: 'meta', text: s.partyName + ' · ' + fmtDateTime(s.date) + ' · ' + status })
+        ));
+      });
+    }
+
+    refreshExpensesList();
+
+    return {
+      title: t('tab_expenses'),
+    };
+  }
+
+  function refreshExpensesList() {
+    const container = document.getElementById('expenses-list-container');
+    if (!container) return;
+    container.innerHTML = '';
+    const list = getFilteredExpenses();
+    if (!list.length) {
+      const empty = el('div', { class: 'empty' });
+      empty.appendChild(el('div', { text: t('expenses_no_results') }));
+      empty.appendChild(el('div', { class: 'dim', style: { marginTop: '4px' }, text: t('expenses_change_filters') }));
+      container.appendChild(empty);
+      return;
+    }
+    list.sort((a, b) => b.date - a.date);
+    list.forEach(e => {
+      const row = el('div', { class: 'exp' });
+      row.appendChild(el('div', { class: 'em', text: catEmoji(e.category) }));
+      const info = el('div', { class: 'info' });
+      info.appendChild(el('div', { class: 'nm', text: e.description || '—' }));
+      const roleText = e.payer_id === state.me.id ? t('party_you_paid') : '';
+      info.appendChild(el('div', { class: 'sub', text: e.partyName + ' · ' + profileName(e.payer_id) + ' · ' + fmtDate(e.date) + (roleText ? ' · ' + roleText : '') }));
+      row.appendChild(info);
+      row.appendChild(el('div', { class: 'sum', text: fmtMoney(e.amount, e.currency) }));
+      container.appendChild(row);
+    });
+  }
+
+  /* ==================== SCREEN: FRIENDS (tab) ==================== */
+  function renderFriends(app) {
+    const myFriends = getMyFriends();
+    const withBalances = myFriends.map(f => {
+      const net = getNetWithFriend(f.id);
+      return { profile: f, net: net.net };
+    });
+
+    const oweYou = withBalances.filter(x => x.net > 0.01).reduce((s, x) => s + x.net, 0);
+    const youOwe = withBalances.filter(x => x.net < -0.01).reduce((s, x) => s - x.net, 0);
+
+    const filters = el('div', { class: 'friend-filters' });
+    filters.appendChild(el('div', {
+      class: 'filter-card owed' + (state.friendsFilter === 'owe_me' ? ' active' : ''),
+      onclick: function() { state.friendsFilter = state.friendsFilter === 'owe_me' ? 'all' : 'owe_me'; render(); }
+    },
+      el('div', { class: 'lbl', text: t('parties_owe_you') }),
+      el('div', { class: 'val', text: fmtMoney(oweYou) })
+    ));
+    filters.appendChild(el('div', {
+      class: 'filter-card owe' + (state.friendsFilter === 'i_owe' ? ' active' : ''),
+      onclick: function() { state.friendsFilter = state.friendsFilter === 'i_owe' ? 'all' : 'i_owe'; render(); }
+    },
+      el('div', { class: 'lbl', text: t('parties_you_owe') }),
+      el('div', { class: 'val', text: fmtMoney(youOwe) })
+    ));
+    app.appendChild(filters);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('friends_all') + ' (' + withBalances.length + ')' }));
+
+    let list = withBalances.slice();
+    if (state.friendsFilter === 'owe_me') list = list.filter(x => x.net > 0.01);
+    else if (state.friendsFilter === 'i_owe') list = list.filter(x => x.net < -0.01);
+
+    // Sort: those with debt first (by amount desc), then by name
+    list.sort((a, b) => {
+      if (Math.abs(b.net) !== Math.abs(a.net)) return Math.abs(b.net) - Math.abs(a.net);
+      return (a.profile.first_name || '').localeCompare(b.profile.first_name || '');
+    });
+
+    if (!list.length) {
+      app.appendChild(el('div', { class: 'empty', text: state.friendsFilter === 'all' ? t('parties_no_parties') : t('friends_no_filter') }));
+    } else {
+      list.forEach(item => {
+        const f = item.profile;
+        const b = item.net;
+        const cls = b > 0.01 ? 'owed' : b < -0.01 ? 'owe' : 'neutral';
+        let status = t('friends_settled');
+        if (b > 0.01) status = t('friends_owe_you');
+        else if (b < -0.01) status = t('friends_you_owe');
+        const sum = Math.abs(b) < 0.01 ? '—' : (b > 0 ? '+' : '−') + fmtMoney(Math.abs(b)).replace('−', '');
+
+        const card = el('div', { class: 'friend-card ' + cls, onclick: function() { go('friendDebt', { friendId: f.id }); } });
+        card.appendChild(el('div', { class: 'avatar', text: initialOf(f.first_name || f.username), style: { background: avatarColor(f.id) } }));
+        const info = el('div', { class: 'info' });
+        const nm = el('div', { class: 'nm', text: f.first_name || f.username || '?' });
+        if (f.is_guest) nm.appendChild(el('span', { class: 'badge', text: t('friends_guest') }));
+        info.appendChild(nm);
+        info.appendChild(el('div', { class: 'status ' + cls, text: status }));
+        card.appendChild(info);
+        card.appendChild(el('div', { class: 'sum ' + cls, text: sum }));
+        app.appendChild(card);
+      });
+    }
+
+    app.appendChild(el('div', { class: 'spacer-lg' }));
+    app.appendChild(el('button', { class: 'btn secondary', text: t('friends_add_username'), onclick: function() { go('addFriend'); } }));
+    app.appendChild(el('button', { class: 'btn secondary', text: t('friends_add_guest'), onclick: function() { go('addFriend', { focusGuest: true }); } }));
+    app.appendChild(el('button', { class: 'btn secondary', text: t('friends_invite'), onclick: function() { shareUrl('https://t.me/' + BOT_USERNAME, 'Join me on Tusovka!'); } }));
+
+    return {
+      title: t('tab_friends'),
+      action: { screen: 'addFriend' },
+    };
+  }
+
+  /* ==================== SCREEN: FRIEND DEBT ==================== */
+  function renderFriendDebt(app) {
+    const friend = profileById(state.ctx.friendId);
+    if (!friend) { go('friends'); return; }
+
+    const detail = getFriendDebtDetail(state.ctx.friendId);
+    const net = getNetWithFriend(state.ctx.friendId);
+    const isGuestFriend = !!friend.is_guest;
+
+    // Header card
+    const headCard = el('div', { class: 'profile-head' });
+    headCard.appendChild(el('div', { class: 'avatar lg', text: initialOf(friend.first_name || friend.username), style: { background: avatarColor(friend.id) } }));
+    const hInfo = el('div', { class: 'info' });
+    hInfo.appendChild(el('div', { class: 'nm', text: friend.first_name || friend.username || '?' }));
+    hInfo.appendChild(el('div', { class: 'un', text: friend.username ? '@' + friend.username : (friend.is_guest ? t('friends_guest') : '') }));
+    headCard.appendChild(hInfo);
+    app.appendChild(headCard);
+
+    // Balance summary
+    let balanceText, balanceCls;
+    if (net.net > 0.01) {
+      balanceText = (friend.first_name || '?') + ' ' + t('fdebt_balance_owes_you') + ' ' + fmtMoney(net.net);
+      balanceCls = 'positive';
+    } else if (net.net < -0.01) {
+      balanceText = t('fdebt_balance_you_owe') + ' ' + fmtMoney(-net.net);
+      balanceCls = 'negative';
+    } else {
+      balanceText = t('fdebt_balance_settled');
+      balanceCls = 'muted';
+    }
+    app.appendChild(el('div', { class: 'summary' },
+      el('div', { class: 'lbl', text: t('fdebt_balance') }),
+      el('div', { class: 'amt ' + balanceCls, style: { fontSize: '20px' }, text: balanceText })
+    ));
+
+    // By party (grouped)
+    const byParty = {};
+    detail.iOweItems.forEach(item => {
+      if (!byParty[item.partyId]) byParty[item.partyId] = { partyName: item.partyName, iOwe: 0, owesMe: 0 };
+      byParty[item.partyId].iOwe += item.amount;
+    });
+    detail.owesMeItems.forEach(item => {
+      if (!byParty[item.partyId]) byParty[item.partyId] = { partyName: item.partyName, iOwe: 0, owesMe: 0 };
+      byParty[item.partyId].owesMe += item.amount;
+    });
+
+    const partyKeys = Object.keys(byParty);
+    if (partyKeys.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('fdebt_by_party') }));
+      partyKeys.forEach(pid => {
+        const x = byParty[pid];
+        const parts = [];
+        if (x.owesMe > 0) parts.push('<span class="positive">' + t('fdebt_balance_owes_you') + ' ' + fmtMoney(x.owesMe) + '</span>');
+        if (x.iOwe > 0) parts.push('<span class="negative">' + t('fdebt_balance_you_owe') + ' ' + fmtMoney(x.iOwe) + '</span>');
+        const row = el('div', { class: 'list-item clickable', onclick: function() { go('party', { partyId: pid }); } });
+        row.appendChild(el('div', { class: 'avatar sm', text: '🎉', style: { background: partyGradient(pid) } }));
+        const info = el('div', { class: 'info' });
+        info.appendChild(el('div', { class: 'nm', text: x.partyName }));
+        info.appendChild(el('div', { class: 'sub', html: parts.join(' · ') }));
+        row.appendChild(info);
+        row.appendChild(el('div', { style: { color: 'var(--text-3)' }, text: '›' }));
+        app.appendChild(row);
+      });
+    }
+
+    // Actions: I owe — items
+    if (detail.iOweItems.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_to_pay') }));
+      detail.iOweItems.forEach(item => {
+        const fakeTransfer = { from: state.me.id, to: state.ctx.friendId, amount: item.amount };
+        app.appendChild(renderTransferActionCard({ id: item.partyId, name: item.partyName, currency: 'RUB' }, fakeTransfer, 'debtor'));
+      });
+    }
+    // Owe me — items
+    if (detail.owesMeItems.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_owe_you_block') }));
+      detail.owesMeItems.forEach(item => {
+        const fakeTransfer = { from: state.ctx.friendId, to: state.me.id, amount: item.amount };
+        app.appendChild(renderTransferActionCard({ id: item.partyId, name: item.partyName, currency: 'RUB' }, fakeTransfer, 'creditor'));
+      });
+    }
+    // Pending to me
+    if (detail.pendingToMe.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_awaiting_confirm') + ' (' + detail.pendingToMe.length + ')' }));
+      detail.pendingToMe.forEach(p => {
+        app.appendChild(renderPendingCard({ name: p.partyName, currency: 'RUB' }, {
+          id: p.id, from_id: state.ctx.friendId, to_id: state.me.id, amount: p.amount, date: p.date
+        }, 'creditor'));
+      });
+    }
+    // Pending from me
+    if (detail.pendingFromMe.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('settle_you_marked') + ' (' + detail.pendingFromMe.length + ')' }));
+      detail.pendingFromMe.forEach(p => {
+        app.appendChild(renderPendingCard({ name: p.partyName, currency: 'RUB' }, {
+          id: p.id, from_id: state.me.id, to_id: state.ctx.friendId, amount: p.amount, date: p.date
+        }, 'debtor'));
+      });
+    }
+
+    // History
+    if (detail.history.length) {
+      app.appendChild(el('div', { class: 'section-title', text: t('fdebt_history') }));
+      detail.history.forEach(h => {
+        app.appendChild(el('div', { class: 'debt-card', style: { opacity: '0.75' } },
+          el('div', { class: 'head' },
+            el('div', { class: 'names', html: '<span>' + escapeHtml(profileName(h.fromId)) + '</span> → <span>' + escapeHtml(profileName(h.toId)) + '</span>' }),
+            el('div', { class: 'amount', text: fmtMoney(h.amount) })
+          ),
+          el('div', { class: 'meta', text: h.partyName + ' · ' + fmtDateTime(h.date) })
+        ));
+      });
+    }
+
+    return {
+      title: t('fdebt_title'),
+      back: { screen: 'friends' },
+    };
+  }
+
+  /* ==================== SCREEN: PROFILE ==================== */
+  function renderProfile(app) {
+    const me = state.me;
+    const myFriends = getMyFriends();
+
+    const headCard = el('div', { class: 'profile-head' });
+    headCard.appendChild(el('div', { class: 'avatar lg', text: initialOf(me.first_name || me.username), style: { background: avatarColor(me.id) } }));
+    const info = el('div', { class: 'info' });
+    info.appendChild(el('div', { class: 'nm', text: me.first_name || me.username || '?' }));
+    info.appendChild(el('div', { class: 'un', text: me.username ? '@' + me.username : '' }));
+    headCard.appendChild(info);
+    app.appendChild(headCard);
+
+    // Pro banner
+    const proBanner = el('div', { class: 'pro-banner', onclick: function() { go('pro'); } });
+    proBanner.appendChild(el('h3', { text: '⭐ ' + t('pro_title') }));
+    proBanner.appendChild(el('p', { text: t('pro_subtitle') }));
+    proBanner.appendChild(el('button', { text: '→', onclick: function(e) { e.stopPropagation(); go('pro'); } }));
+    app.appendChild(proBanner);
+
+    // Stats
+    app.appendChild(el('div', { class: 'section-title', text: t('profile_stats') }));
+    const stats = el('div', { class: 'stat-grid' });
+    stats.appendChild(el('div', { class: 'stat-box' },
+      el('div', { class: 'num', text: String(state.parties.length) }),
+      el('div', { class: 'cap', text: t('profile_stat_parties') })
+    ));
+    const totalExpenses = state.parties.reduce((s, p) => s + p.expenses.length, 0);
+    stats.appendChild(el('div', { class: 'stat-box' },
+      el('div', { class: 'num', text: String(totalExpenses) }),
+      el('div', { class: 'cap', text: t('profile_stat_expenses') })
+    ));
+    stats.appendChild(el('div', { class: 'stat-box' },
+      el('div', { class: 'num', text: String(myFriends.length) }),
+      el('div', { class: 'cap', text: t('profile_stat_friends') })
+    ));
+    app.appendChild(stats);
+
+    // Settings
+    app.appendChild(el('div', { class: 'section-title', text: t('profile_settings') }));
+
+    app.appendChild(el('div', { class: 'settings-row', onclick: function() { go('theme'); } },
+      el('div', { class: 'ic', text: '🎨' }),
+      el('div', { class: 'tx', text: t('profile_theme') }),
+      el('div', { class: 'val', text: t('theme_' + state.theme) }),
+      el('div', { style: { color: 'var(--text-3)' }, text: '›' })
+    ));
+
+    // Language — inline switch
+    const langRow = el('div', { class: 'settings-row' });
+    langRow.appendChild(el('div', { class: 'ic', text: '🌐' }));
+    langRow.appendChild(el('div', { class: 'tx', text: t('profile_language') }));
+    const langSel = el('select', { style: { width: 'auto', padding: '6px 10px', fontSize: '13px' } });
+    langSel.appendChild(el('option', { value: 'ru', text: t('profile_lang_ru') }));
+    langSel.appendChild(el('option', { value: 'en', text: t('profile_lang_en') }));
+    langSel.value = lang;
+    langSel.onchange = async function() {
+      lang = langSel.value;
+      if (state.me) {
+        await sb.from('profiles').update({ language: lang }).eq('id', state.me.id);
+        state.me.language = lang;
+      }
+      trackEvent('language_changed', { lang });
+      render();
+    };
+    langRow.appendChild(langSel);
+    app.appendChild(langRow);
+
+    // My username
+    if (me.username) {
+      const unRow = el('div', { class: 'settings-row' });
+      unRow.appendChild(el('div', { class: 'ic', text: '🆔' }));
+      unRow.appendChild(el('div', { class: 'tx', text: t('profile_my_username') }));
+      unRow.appendChild(el('div', { class: 'val', text: '@' + me.username }));
+      app.appendChild(unRow);
+
+      app.appendChild(el('button', { class: 'btn secondary', text: t('profile_copy_username'), onclick: function() {
+        copyToClipboard('@' + me.username);
+        alertDialog(t('copied') + ': @' + me.username);
+      } }));
+    }
+
+    app.appendChild(el('button', { class: 'btn secondary', text: t('profile_invite_friend'), onclick: function() {
+      shareUrl('https://t.me/' + BOT_USERNAME, 'Join me on Tusovka!');
+    } }));
+
+    // About
+    app.appendChild(el('div', { class: 'section-title', text: t('profile_about') }));
+    app.appendChild(el('div', { class: 'settings-row' },
+      el('div', { class: 'ic', text: 'ℹ️' }),
+      el('div', { class: 'tx', text: t('profile_version') }),
+      el('div', { class: 'val', text: '1.0.0' })
+    ));
+
+    return {
+      title: t('tab_profile'),
+    };
+  }
+
+  /* ==================== SCREEN: THEME ==================== */
+  function renderTheme(app) {
+    app.appendChild(el('div', { class: 'muted', style: { marginBottom: '14px' }, text: t('theme_hint') }));
+
+    const grid = el('div', { class: 'theme-grid' });
+
+    // Auto option
+    const autoCard = el('div', {
+      class: 'theme-card auto' + (state.theme === 'auto' ? ' active' : ''),
+      onclick: function() { setTheme('auto'); }
+    });
+    autoCard.appendChild(el('div', {
+      class: 'theme-preview',
+      style: { background: 'linear-gradient(135deg, #0a1020 0%, #0a1020 50%, #f7f4ef 50%, #f7f4ef 100%)' }
+    },
+      el('div', { class: 'row' },
+        el('div', { class: 'dot', style: { background: '#4a9eff' } }),
+        el('div', { class: 'dot', style: { background: '#2563eb' } })
+      ),
+      el('div', { class: 'bar', style: { background: 'rgba(232,237,245,0.4)', width: '60%' } })
+    ));
+    autoCard.appendChild(el('div', { class: 'name', text: t('theme_auto') }));
+    autoCard.appendChild(el('div', { class: 'dim', text: t('theme_auto_desc') }));
+    autoCard.appendChild(el('div', { class: 'check', text: '✓' }));
+    grid.appendChild(autoCard);
+
+    // Palettes
+    const paletteDefs = [
+      { id: 'midnight', bg: '#0a1020', accent: '#4a9eff' },
+      { id: 'space', bg: '#07070d', accent: '#8b5cf6' },
+      { id: 'forest', bg: '#0b1512', accent: '#34d399' },
+      { id: 'espresso', bg: '#12100e', accent: '#f59e0b' },
+      { id: 'aurora', bg: '#0a0f1a', accent: '#22d3ee' },
+      { id: 'cream', bg: '#f7f4ef', accent: '#2563eb' },
+    ];
+    paletteDefs.forEach(p => {
+      const card = el('div', {
+        class: 'theme-card' + (state.theme === p.id ? ' active' : ''),
+        onclick: function() { setTheme(p.id); }
+      });
+      card.appendChild(el('div', { class: 'theme-preview', style: { background: p.bg } },
+        el('div', { class: 'row' },
+          el('div', { class: 'dot', style: { background: p.accent } }),
+          el('div', { class: 'bar', style: { background: 'rgba(255,255,255,0.35)', width: '40%' } })
+        ),
+        el('div', { class: 'bar', style: { background: 'rgba(255,255,255,0.5)', width: '80%' } })
+      ));
+      card.appendChild(el('div', { class: 'name', text: t('theme_' + p.id) }));
+      card.appendChild(el('div', { class: 'dim', text: t('theme_' + p.id + '_desc') }));
+      card.appendChild(el('div', { class: 'check', text: '✓' }));
+      grid.appendChild(card);
+    });
+
+    app.appendChild(grid);
+
+    return {
+      title: t('theme_title'),
+      back: { screen: 'profile' },
+    };
+  }
+
+  async function setTheme(themeId) {
+    haptic('selection');
+    state.theme = themeId;
+    applyTheme(themeId, true);
+    if (state.me) {
+      const r = await sb.from('profiles').update({ theme: themeId }).eq('id', state.me.id);
+      if (!r.error) state.me.theme = themeId;
+    }
+    trackEvent('theme_changed', { theme: themeId });
+    render();
+  }
+
+  /* ==================== SCREEN: PRO ==================== */
+  function renderPro(app) {
+    const banner = el('div', { class: 'pro-banner', style: { padding: '24px' } });
+    banner.appendChild(el('h3', { style: { fontSize: '22px' }, text: '⭐ ' + t('pro_title') }));
+    banner.appendChild(el('p', { style: { fontSize: '14px' }, text: t('pro_subtitle') }));
+    app.appendChild(banner);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('pro_features') }));
+    [
+      { e: '♾️', n: 'Безлимит тусовок', s: 'No limit' },
+      { e: '💱', n: 'Мультивалютность', s: 'Multi-currency' },
+      { e: '📊', n: 'Экспорт CSV', s: 'Export CSV' },
+      { e: '🔔', n: 'Автонапоминания', s: 'Auto-reminders' },
+    ].forEach(f => {
+      app.appendChild(el('div', { class: 'list-item' },
+        el('div', { style: { fontSize: '22px' }, text: f.e }),
+        el('div', { class: 'info' }, el('div', { class: 'nm', text: f.n }), el('div', { class: 'sub', text: f.s }))
+      ));
+    });
+
+    app.appendChild(el('div', { class: 'section-title', text: t('pro_tariffs') }));
+    [
+      { n: t('pro_per_month'), s: t('pro_per_month_desc'), p: '149 ⭐', active: true },
+      { n: t('pro_per_year'), s: t('pro_per_year_desc'), p: '1200 ⭐' },
+      { n: t('pro_forever'), s: t('pro_forever_desc'), p: '2500 ⭐' },
+    ].forEach(x => {
+      app.appendChild(el('div', { class: 'list-item', style: x.active ? { border: '2px solid var(--accent)' } : {} },
+        el('div', { class: 'info' }, el('div', { class: 'nm', text: x.n }), el('div', { class: 'sub', text: x.s })),
+        el('div', { style: { fontWeight: '800' }, text: x.p })
+      ));
+    });
+
+    app.appendChild(el('button', { class: 'btn primary', text: t('pro_pay'), onclick: function() {
+      alertDialog('Telegram Stars payment will be available soon');
+    } }));
+
+    return {
+      title: t('pro_title'),
+      back: { screen: 'profile' },
+    };
+  }
+
+  /* ==================== SCREEN: JOIN ==================== */
+  function renderJoinParty(app) {
+    app.appendChild(el('div', { class: 'section-title', text: t('join_link_or_code') }));
+    const inp = el('input', { type: 'text', placeholder: 'https://t.me/...?startapp=party_...' });
+    app.appendChild(inp);
+    app.appendChild(el('div', { class: 'dim', style: { marginBottom: '14px' }, text: t('join_hint') }));
+
+    app.appendChild(el('button', { class: 'btn primary', text: t('join_button'), onclick: async function() {
+      let val = inp.value.trim();
+      if (!val) { haptic('error'); alertDialog(t('enter_code')); return; }
+      val = val.replace(/^.*party_/, '').replace(/[^a-zA-Z0-9-]/g, '');
+      if (!val) { haptic('error'); alertDialog(t('enter_code')); return; }
+      try {
+        const r = await sb.rpc('join_party', { p_party_id: val });
+        if (r.error) throw r.error;
+        await fetchAllData();
+        haptic('success');
+        const joined = state.parties.find(p => p.id === val);
+        if (joined) alertDialog(t('joined_party') + ': ' + joined.name);
+        go('party', { partyId: val });
+      } catch (e) {
+        haptic('error'); alertDialog(e.message || String(e));
+      }
+    } }));
+
+    return {
+      title: t('join_title'),
+      back: { screen: 'parties' },
+    };
+  }
+
+  /* ==================== SCREEN: CREATE PARTY ==================== */
+  function renderCreateParty(app) {
+    const myFriends = getMyFriends();
+    if (myFriends.length < 1) {
+      app.appendChild(el('div', { class: 'empty', text: t('create_need_two') }));
+      app.appendChild(el('button', { class: 'btn primary', text: t('create_go_friends'), onclick: function() { go('friends'); } }));
+      return {
+        title: t('create_title'),
+        back: { screen: 'parties' },
+      };
+    }
+
+    app.appendChild(el('div', { class: 'section-title', text: t('create_name') }));
+    const nameInp = el('input', { type: 'text', placeholder: t('create_name_placeholder') });
+    app.appendChild(nameInp);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('create_currency') }));
+    const currSel = el('select');
+    currSel.appendChild(el('option', { value: 'RUB', text: '🇷🇺 RUB — Рубль' }));
+    currSel.appendChild(el('option', { value: 'USD', text: '🇺🇸 USD — Dollar' }));
+    currSel.appendChild(el('option', { value: 'EUR', text: '🇪🇺 EUR — Euro' }));
+    currSel.appendChild(el('option', { value: 'GBP', text: '🇬🇧 GBP — Pound' }));
+    currSel.appendChild(el('option', { value: 'KZT', text: '🇰🇿 KZT — Tenge' }));
+    app.appendChild(currSel);
+
+    app.appendChild(el('div', { class: 'section-title', text: t('create_participants') }));
+    const selected = new Set([state.me.id]);
+    myFriends.forEach(f => {
+      const cb = el('input', { type: 'checkbox' });
+      cb.style.display = 'none';
+      const item = el('label', { class: 'check-item' });
+      item.appendChild(cb);
+      item.appendChild(el('div', { class: 'chk', text: '' }));
+      item.appendChild(el('div', { class: 'avatar sm', text: initialOf(f.first_name || f.username), style: { background: avatarColor(f.id) } }));
+      item.appendChild(el('div', { style: { flex: '1', fontSize: '14px', fontWeight: '600' }, text: f.first_name || f.username || '?' }));
+      if (f.is_guest) item.appendChild(el('span', { class: 'badge', text: t('friends_guest') }));
+      cb.onchange = function() {
+        haptic('selection');
+        if (cb.checked) selected.add(f.id); else selected.delete(f.id);
+        item.classList.toggle('on', cb.checked);
+        item.querySelector('.chk').textContent = cb.checked ? '✓' : '';
+      };
+      app.appendChild(item);
+    });
+
+    app.appendChild(el('div', { class: 'spacer' }));
+    app.appendChild(el('button', { class: 'btn primary', text: t('create_button'), onclick: async function() {
+      const name = nameInp.value.trim();
+      if (!name) { haptic('error'); alertDialog(t('no_name')); return; }
+      if (selected.size < 2) { haptic('error'); alertDialog(t('no_members')); return; }
+      try {
+        const r = await sb.rpc('create_party', {
+          p_name: name,
+          p_member_ids: Array.from(selected),
+          p_currency: currSel.value
+        });
+        if (r.error) throw r.error;
+        trackEvent('party_created', { members: selected.size, currency: currSel.value });
+        await fetchAllData();
+        haptic('success');
+        go('party', { partyId: r.data.id });
+      } catch (e) {
+        haptic('error'); alertDialog(e.message || String(e));
+      }
+    } }));
+
+    return {
+      title: t('create_title'),
+      back: { screen: 'parties' },
+    };
+  }
+
+  /* ==================== SCREEN: ADD FRIEND ==================== */
+  function renderAddFriend(app) {
+    app.appendChild(el('div', { class: 'info-box', text: t('add_friend_hint') }));
+
+    app.appendChild(el('div', { class: 'section-title', text: t('friends_add_username') }));
+    const unInp = el('input', { type: 'text', placeholder: t('add_friend_username_placeholder') });
+    app.appendChild(unInp);
+    app.appendChild(el('button', { class: 'btn primary', text: t('add_friend_username_btn'), onclick: async function() {
+      const v = unInp.value.trim();
+      if (!v) { haptic('error'); alertDialog(t('enter_username')); return; }
+      const r = await sb.rpc('add_friend_by_username', { p_username: v });
+      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+      trackEvent('friend_added', { type: 'username' });
+      unInp.value = '';
+      await fetchAllData();
+      haptic('success');
+      alertDialog(t('added') + ': ' + (r.data && r.data.first_name || v));
+    } }));
+
+    app.appendChild(el('div', { class: 'section-title', text: t('friends_add_guest') }));
+    const guestInp = el('input', { type: 'text', placeholder: t('add_friend_guest_placeholder') });
+    app.appendChild(guestInp);
+    app.appendChild(el('button', { class: 'btn secondary', text: t('add_friend_guest_btn'), onclick: async function() {
+      const name = guestInp.value.trim();
+      if (!name) { haptic('error'); alertDialog(t('enter_name')); return; }
+      if (state.profiles.some(f => (f.first_name || '').toLowerCase() === name.toLowerCase())) {
+        haptic('error'); alertDialog(t('name_taken')); return;
+      }
+      const r = await sb.from('profiles').insert({ first_name: name, is_guest: true, created_by: state.me.id });
+      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+      trackEvent('friend_added', { type: 'guest' });
+      guestInp.value = '';
+      await fetchAllData();
+      haptic('success');
+      alertDialog(t('added') + ': ' + name);
+    } }));
+
+    app.appendChild(el('div', { class: 'spacer' }));
+    app.appendChild(el('button', { class: 'btn secondary', text: t('add_friend_invite_btn'), onclick: function() {
+      shareUrl('https://t.me/' + BOT_USERNAME, 'Join me on Tusovka!');
+    } }));
+
+    return {
+      title: t('add_friend_title'),
+      back: { screen: 'friends' },
+    };
+  }
+
+  /* ==================== ACTIONS ==================== */
+  async function markPaid(party, transfer, amountStr, isCash) {
+    const amount = parseFloat(amountStr);
+    if (!amount || amount <= 0 || isNaN(amount)) { haptic('error'); alertDialog(t('amount_invalid')); return; }
+    try {
+      if (isCash) {
+        const r = await sb.rpc('guest_cash_settle', {
+          p_party_id: party.id,
+          p_from_id: transfer.from,
+          p_to_id: transfer.to,
+          p_amount: amount
+        });
+        if (r.error) throw r.error;
+        trackEvent('settlement_cash', { amount });
+      } else {
+        const r = await sb.from('settlements').insert({
+          party_id: party.id,
+          from_id: transfer.from,
+          to_id: transfer.to,
+          amount: amount,
+          status: 'pending'
+        }).select('id').single();
+        if (r.error) throw r.error;
+        notifySettlement(r.data.id, 'pending');
+        trackEvent('settlement_pending', { amount });
+      }
+      state.editingDebtKey = null;
+      await fetchAllData();
+      haptic('success');
+      render();
+    } catch (e) {
+      haptic('error'); alertDialog(e.message || String(e));
+    }
+  }
+
+  async function confirmReceived(settlementId) {
+    try {
+      const r = await sb.from('settlements').update({ status: 'confirmed' }).eq('id', settlementId);
+      if (r.error) throw r.error;
+      notifySettlement(settlementId, 'confirmed');
+      trackEvent('settlement_confirmed');
+      await fetchAllData();
+      haptic('success');
+      render();
+    } catch (e) {
+      haptic('error'); alertDialog(e.message || String(e));
+    }
+  }
+
+  async function rejectPending(settlementId) {
+    try {
+      const r = await sb.from('settlements').update({ status: 'rejected' }).eq('id', settlementId);
+      if (r.error) throw r.error;
+      notifySettlement(settlementId, 'rejected');
+      await fetchAllData();
+      haptic('success');
+      render();
+    } catch (e) {
+      haptic('error'); alertDialog(e.message || String(e));
+    }
+  }
+
+  async function deletePending(settlementId) {
+    try {
+      const r = await sb.from('settlements').delete().eq('id', settlementId);
+      if (r.error) throw r.error;
+      await fetchAllData();
+      haptic('success');
+      render();
+    } catch (e) {
+      haptic('error'); alertDialog(e.message || String(e));
+    }
+  }
+
+  let snackbarTimer = null;
+  let snackbarEl = null;
+  function clearSnackbar() {
+    if (snackbarTimer) { clearTimeout(snackbarTimer); snackbarTimer = null; }
+    if (snackbarEl && snackbarEl.parentNode) snackbarEl.parentNode.removeChild(snackbarEl);
+    snackbarEl = null;
+  }
+  function showUndo(message, onUndo, onExpire, duration) {
+    clearSnackbar();
+    duration = duration || 30000;
+    const bar = el('div', { class: 'snackbar' },
+      el('span', { text: message }),
+      el('button', { text: t('party_undo_btn'), onclick: async function() {
+        clearSnackbar();
+        await onUndo();
+      } })
+    );
+    document.body.appendChild(bar);
+    snackbarEl = bar;
+    snackbarTimer = setTimeout(function() {
+      clearSnackbar();
+      if (onExpire) onExpire();
+    }, duration);
+  }
+
+  function deleteParty(party) {
+    confirmDialog(t('delete_party_confirm'), async function() {
+      const r = await sb.from('parties').update({ deleted_at: new Date().toISOString() }).eq('id', party.id);
+      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+      await fetchAllData();
+      haptic('success');
+      go('parties');
+      showUndo(t('party_undo_deleted'), async function() {
+        const rr = await sb.from('parties').update({ deleted_at: null }).eq('id', party.id);
+        if (rr.error) { alertDialog(rr.error.message); return; }
+        await fetchAllData();
+        haptic('success');
+        go('party', { partyId: party.id });
+      }, async function() {
+        try { await sb.rpc('purge_party', { p_party_id: party.id }); } catch (e) {}
+      }, 30000);
+    });
+  }
+
+  /* ==================== INIT ==================== */
+  async function init() {
+    state.loading = true;
+    state.authError = null;
+    render();
+    try {
+      await ensureAuth();
+      await fetchAllData();
+      state.loading = false;
+      // Apply theme/lang from profile
+      if (state.me) {
+        if (state.me.theme) {
+          state.theme = state.me.theme;
+          applyTheme(state.theme, true);
+        } else {
+          applyTheme(state.theme, false);
+        }
+        if (state.me.language && I18N[state.me.language]) {
+          lang = state.me.language;
+        }
+      }
+      trackEvent('app_open');
+      render();
+      setupRealtime();
+
+      // Handle start_param (deep link)
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+        const sp = tg.initDataUnsafe.start_param;
+        if (sp.indexOf('party_') === 0) {
+          const pid = sp.substring(6).replace(/[^a-zA-Z0-9-]/g, '');
+          if (pid) {
+            try {
+              const jr = await sb.rpc('join_party', { p_party_id: pid });
+              if (jr.error) throw jr.error;
+              await fetchAllData();
+              const joined = state.parties.find(p => p.id === pid);
+              haptic('success');
+              if (joined) alertDialog(t('joined_party') + ': ' + joined.name);
+              go('party', { partyId: pid });
+            } catch (e) {
+              console.error('join start_param failed', e);
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      state.loading = false;
+      state.authError = e.message || String(e);
+      render();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
