@@ -68,6 +68,19 @@
   .loader { text-align: center; padding: 40px 20px; color: var(--hint); }
   .info-box { padding: 10px 14px; background: rgba(36,129,204,0.12); border-left: 3px solid var(--link);
     border-radius: 6px; margin-bottom: 12px; font-size: 13px; color: var(--text); }
+  .snackbar {
+    position: fixed; left: 12px; right: 12px; bottom: 80px;
+    background: var(--secondary); color: var(--text);
+    border: 1px solid var(--hint);
+    padding: 12px 14px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.25); font-size: 14px;
+  }
+  .snackbar button {
+    background: var(--button); color: var(--button-text);
+    border: none; padding: 8px 12px; border-radius: 8px; font-size: 14px; cursor: pointer;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -103,6 +116,7 @@
 
   const SUPABASE_URL = 'https://totyffowjnhavietmbaj.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvdHlmZm93am5oYXZpZXRtYmFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzk0NzAsImV4cCI6MjExMzc1NTQ3MH0._7ERBrCIeuX5EGZN0WHrmyDX_kpgMXw6NyO3_iPIwZA';
+  const BOT_USERNAME = 'tysovkaapp'; // при необходимости поменяйте на username своего бота
 
   if (!window.supabase || !window.supabase.createClient) {
     showGlobalError('Не удалось загрузить библиотеку Supabase.');
@@ -133,15 +147,60 @@
   function setMain(text, handler) { mainBtnHandler = handler; if (tg && tg.MainButton) { tg.MainButton.setText(text); tg.MainButton.show(); } }
   function hideMain() { mainBtnHandler = null; if (tg && tg.MainButton && tg.MainButton.isVisible) tg.MainButton.hide(); }
   function setBack(handler) { backBtnHandler = handler; if (tg && tg.BackButton) { if (handler) tg.BackButton.show(); else tg.BackButton.hide(); } }
-  function shareText(text) {
-    var url = 'https://t.me/share/url?url=&text=' + encodeURIComponent(text);
-    try { if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); }
-    catch (e) { window.open(url, '_blank'); }
+  function shareUrl(url, text) {
+    var share = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text || '');
+    try { if (tg && tg.openTelegramLink) tg.openTelegramLink(share); else window.open(share, '_blank'); }
+    catch (e) { window.open(share, '_blank'); }
   }
   function copyToClipboard(text) {
     try { navigator.clipboard.writeText(text).then(function() { haptic('success'); }, function() {}); } catch (e) {}
   }
 
+  /* ============ Snackbar / Undo ============ */
+  let snackbarTimer = null;
+  let snackbarEl = null;
+  function clearSnackbar() {
+    if (snackbarTimer) { clearTimeout(snackbarTimer); snackbarTimer = null; }
+    if (snackbarEl && snackbarEl.parentNode) snackbarEl.parentNode.removeChild(snackbarEl);
+    snackbarEl = null;
+  }
+  function showUndo(message, onUndo, onExpire, duration) {
+    clearSnackbar();
+    duration = duration || 30000;
+    var bar = el('div', { class: 'snackbar' },
+      el('span', { text: message }),
+      el('button', { text: 'Вернуть', onclick: async function() {
+        clearSnackbar();
+        await onUndo();
+      } })
+    );
+    document.body.appendChild(bar);
+    snackbarEl = bar;
+    snackbarTimer = setTimeout(function() {
+      clearSnackbar();
+      if (onExpire) onExpire();
+    }, duration);
+  }
+
+  /* ============ Notify ============ */
+  async function notifySettlement(settlementId, event) {
+    try {
+      var sessRes = await sb.auth.getSession();
+      var session = sessRes.data && sessRes.data.session;
+      if (!session) return;
+      await fetch(SUPABASE_URL + '/functions/v1/notify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.access_token,
+          'apikey': SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ settlementId: settlementId, event: event })
+      });
+    } catch (e) { console.warn('notify failed', e); }
+  }
+
+  /* ============ Helpers ============ */
   const CATEGORIES = [
     { k: 'food', l: '🍔 Еда' }, { k: 'drinks', l: '🍻 Напитки' }, { k: 'transport', l: '🚕 Транспорт' },
     { k: 'fun', l: '🎬 Развлечения' }, { k: 'home', l: '🏠 Жильё' }, { k: 'other', l: '📦 Прочее' }
@@ -200,6 +259,7 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
+  /* ============ State ============ */
   let state = {
     me: null,
     profiles: [],
@@ -284,15 +344,17 @@
       });
     });
 
-    state.parties = (partiesRes.data || []).map(function(p) {
-      return {
-        id: p.id, name: p.name, created_by: p.created_by,
-        createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
-        participantIds: membersByParty[p.id] || [],
-        expenses: (expensesByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; }),
-        settlements: (settlementsByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; })
-      };
-    });
+    state.parties = (partiesRes.data || [])
+      .filter(function(p) { return !p.deleted_at; })
+      .map(function(p) {
+        return {
+          id: p.id, name: p.name, created_by: p.created_by,
+          createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
+          participantIds: membersByParty[p.id] || [],
+          expenses: (expensesByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; }),
+          settlements: (settlementsByParty[p.id] || []).sort(function(a, b) { return b.date - a.date; })
+        };
+      });
 
     var uRes = await sb.auth.getUser();
     if (uRes.data && uRes.data.user) {
@@ -424,7 +486,7 @@
     app.appendChild(el('h1', { text: 'Тусовка' }));
     app.appendChild(el('button', { class: 'btn', text: 'Мои тусовки', onclick: function() { haptic('light'); go('parties'); } }));
     app.appendChild(el('button', { class: 'btn', text: 'Добавить тусовку', onclick: function() { haptic('light'); go('createParty'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Присоединиться по коду', onclick: function() { haptic('light'); go('joinParty'); } }));
+    app.appendChild(el('button', { class: 'btn secondary', text: 'Присоединиться по ссылке/коду', onclick: function() { haptic('light'); go('joinParty'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Друзья', onclick: function() { haptic('light'); go('friends'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Мои расходы', onclick: function() { haptic('light'); go('myExpenses'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Все расходы', onclick: function() { haptic('light'); go('history'); } }));
@@ -476,6 +538,33 @@
       ));
     }
 
+    // Долги между вами
+    var net = calcNetWithFriends();
+    var netMap = {};
+    net.forEach(function(n) { netMap[n.pid] = n; });
+    app.appendChild(el('div', { class: 'section-title', text: 'Долги между вами' }));
+    if (!net.length) {
+      app.appendChild(el('div', { class: 'muted', style: { marginBottom: '12px' }, text: 'Активных долгов нет' }));
+    } else {
+      var owesMe = 0, iOwe = 0;
+      net.forEach(function(n) {
+        if (n.type === 'owes_me') owesMe += n.amount; else iOwe += n.amount;
+      });
+      app.appendChild(el('div', { class: 'card' },
+        el('div', { class: 'row' }, el('span', { text: 'Вам должны' }), el('strong', { class: 'positive', text: fmtMoney(owesMe) })),
+        el('div', { class: 'row', style: { marginTop: '6px' } }, el('span', { text: 'Вы должны' }), el('strong', { class: 'negative', text: fmtMoney(iOwe) }))
+      ));
+      net.forEach(function(n) {
+        app.appendChild(el('div', { class: 'card' },
+          el('div', { class: 'row' },
+            el('span', { text: profileName(n.pid) }),
+            el('strong', { class: n.type === 'owes_me' ? 'positive' : 'negative',
+              text: n.type === 'owes_me' ? ('должен(на) вам ' + fmtMoney(n.amount)) : ('вы должны ' + fmtMoney(n.amount)) })
+          )
+        ));
+      });
+    }
+
     app.appendChild(el('div', { class: 'info-box', text:
       'Приватность: гости по имени видны только вам. Реальные пользователи видны, только если вы добавили их по @username или вы вместе в одной тусовке.' }));
 
@@ -493,7 +582,7 @@
     app.appendChild(el('button', { class: 'btn', text: 'Добавить по @username', onclick: addByUsernameFn }));
 
     app.appendChild(el('button', { class: 'btn secondary', text: '📤 Пригласить друга в Telegram', onclick: function() {
-      shareText('Привет! Заходи в приложение «Тусовка» — будем делить расходы. Открой бота и зайди в мини-апп, затем скажи мне свой @username, чтобы я добавил тебя в друзья.');
+      shareUrl('https://t.me/' + BOT_USERNAME, 'Привет! Заходи в приложение «Тусовка» — будем делить расходы. Открой бота и зайди в мини-апп, затем скажи мне свой @username, чтобы я добавил тебя в друзья.');
     } }));
 
     app.appendChild(el('div', { class: 'section-title', text: 'Добавить гостя (виден только вам)' }));
@@ -520,27 +609,24 @@
       var isFriend = state.friendIds.has(f.id);
       var canDelete = !isMe && (f.is_guest || isFriend);
       var uname = f.username ? (' @' + f.username) : '';
+      var n = netMap[f.id];
       app.appendChild(el('div', { class: 'list-item' },
-        el('div', { class: 'left', style: { flexWrap: 'wrap' } },
-          el('span', { text: profileName(f.id) + uname }),
-          isMe ? el('span', { class: 'badge confirmed', text: 'это я' }) : null,
-          f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null,
-          isFriend ? el('span', { class: 'badge confirmed', text: 'друг' }) : null
+        el('div', { class: 'left', style: { flexDirection: 'column', alignItems: 'flex-start', gap: '2px' } },
+          el('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap' } },
+            el('span', { text: profileName(f.id) + uname }),
+            isMe ? el('span', { class: 'badge confirmed', text: 'это я' }) : null,
+            f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null,
+            isFriend ? el('span', { class: 'badge confirmed', text: 'друг' }) : null
+          ),
+          n ? el('div', { class: 'muted',
+            text: n.type === 'owes_me' ? ('должен(на) вам ' + fmtMoney(n.amount)) : ('вы должны ' + fmtMoney(n.amount)) }) : null
         ),
-         canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
+        canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
           onclick: function() {
             confirmDialog('Удалить "' + profileName(f.id) + '"?', async function() {
               var r = await sb.rpc('delete_friend_or_guest', { p_profile_id: f.id });
-              if (r.error) {
-                haptic('error');
-                alertDialog(r.error.message || 'Не удалось удалить');
-                return;
-              }
-              if (r.data && r.data.ok === false) {
-                haptic('error');
-                alertDialog(r.data.message || 'Не удалось удалить');
-                return;
-              }
+              if (r.error) { haptic('error'); alertDialog(r.error.message || 'Не удалось удалить'); return; }
+              if (r.data && r.data.ok === false) { haptic('error'); alertDialog(r.data.message || 'Не удалось удалить'); return; }
               await fetchAllData(); haptic('success'); render();
             });
           }
@@ -598,14 +684,19 @@
       el('button', { class: 'btn', text: 'Добавить расход', onclick: function() { haptic('light'); go('expenseForm', { partyId: party.id }); } }),
       el('button', { class: 'btn secondary', text: 'Переводы', onclick: function() { haptic('light'); go('settle', { partyId: party.id }); } })
     ));
+
+    var inviteLink = 'https://t.me/' + BOT_USERNAME + '?startapp=party_' + party.id;
     app.appendChild(el('div', { class: 'actions' },
       el('button', { class: 'btn secondary', text: '📤 Пригласить', onclick: function() {
-        var code = 'party_' + party.id;
-        copyToClipboard(code);
-        shareText('Присоединяйся к тусовке «' + party.name + '»! Открой приложение «Тусовка» и введи код:\n' + code);
+        shareUrl(inviteLink, 'Присоединяйся к тусовке «' + party.name + '»!');
         haptic('success');
+      } }),
+      el('button', { class: 'btn secondary', text: '📋 Ссылка', onclick: function() {
+        copyToClipboard(inviteLink);
+        alertDialog('Ссылка скопирована:\n' + inviteLink);
       } })
     ));
+
     app.appendChild(el('div', { class: 'section-title', text: 'Участники (' + party.participantIds.length + ')' }));
     var bal = calcBalances(party);
     party.participantIds.forEach(function(pid) {
@@ -655,9 +746,17 @@
     }
     app.appendChild(el('button', { class: 'btn danger', text: 'Удалить тусовку', style: { marginTop: '24px' },
       onclick: function() {
-        confirmDialog('Удалить тусовку со всеми расходами?', async function() {
-          await sb.from('parties').delete().eq('id', party.id);
+        confirmDialog('Удалить тусовку? Её можно будет вернуть в течение 30 секунд.', async function() {
+          var r = await sb.from('parties').update({ deleted_at: new Date().toISOString() }).eq('id', party.id);
+          if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
           await fetchAllData(); haptic('success'); go('main');
+          showUndo('Тусовка «' + party.name + '» удалена', async function() {
+            var rr = await sb.from('parties').update({ deleted_at: null }).eq('id', party.id);
+            if (rr.error) { alertDialog(rr.error.message); return; }
+            await fetchAllData(); haptic('success'); go('party', { partyId: party.id });
+          }, async function() {
+            try { await sb.rpc('purge_party', { p_party_id: party.id }); } catch (e) {}
+          }, 30000);
         });
       }
     }));
@@ -793,8 +892,9 @@
                   if (!amt || amt <= 0 || isNaN(amt)) { haptic('error'); alertDialog('Сумма некорректна'); return; }
                   var r = await sb.from('settlements').insert({
                     party_id: party.id, from_id: t.from, to_id: t.to, amount: amt, status: 'pending'
-                  });
+                  }).select('id').single();
                   if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+                  notifySettlement(r.data.id, 'pending');
                   await fetchAllData(); haptic('success'); render();
                 } }),
                 el('button', { class: 'btn small secondary', text: 'Отмена', onclick: function() { render(); } })
@@ -831,13 +931,15 @@
               confirmDialog('Подтвердить получение ' + fmtMoney(s.amount) + ' от ' + profileName(s.from_id) + '?', async function() {
                 var r = await sb.from('settlements').update({ status: 'confirmed' }).eq('id', s.id);
                 if (r.error) { alertDialog(r.error.message); return; }
+                notifySettlement(s.id, 'confirmed');
                 await fetchAllData(); haptic('success'); render();
               });
             } }),
             el('button', { class: 'btn small danger', text: '✗ Не получил(а)', onclick: function() {
               confirmDialog('Отклонить перевод? Долг вернётся к ' + profileName(s.from_id) + '.', async function() {
-                var r = await sb.from('settlements').delete().eq('id', s.id);
+                var r = await sb.from('settlements').update({ status: 'rejected' }).eq('id', s.id);
                 if (r.error) { alertDialog(r.error.message); return; }
+                notifySettlement(s.id, 'rejected');
                 await fetchAllData(); haptic('success'); render();
               });
             } })
@@ -965,7 +1067,7 @@
       else myTransfers.sort(function(a, b) { return b.date - a.date; }).forEach(function(t) {
         var other = t.iAmDebtor ? profileName(t.to_id) : profileName(t.from_id);
         var dir = t.iAmDebtor ? 'Вы →' : '← Вам';
-        var status = t.status === 'confirmed' ? '✓ подтверждено' : '⏳ ожидает подтверждения';
+        var status = t.status === 'confirmed' ? '✓ подтверждено' : t.status === 'rejected' ? '✗ отклонено' : '⏳ ожидает подтверждения';
         contentEl.appendChild(el('div', { class: 'card' },
           el('div', { class: 'row' },
             el('span', { text: dir + ' ' + other }),
@@ -984,13 +1086,14 @@
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Присоединиться к тусовке' }));
     app.appendChild(el('div', { class: 'muted', style: { marginBottom: '12px' },
-      text: 'Введите код вида party_xxxxxxxx-xxxx-... или вставьте ссылку.' }));
-    var inp = el('input', { placeholder: 'party_...' });
+      text: 'Вставьте ссылку-приглашение или код party_xxxxxxxx-xxxx-...' }));
+    var inp = el('input', { placeholder: 'https://t.me/...?startapp=party_... или party_...' });
     app.appendChild(inp);
     var joinFn = async function() {
       var val = inp.value.trim();
-      if (!val) { haptic('error'); alertDialog('Введите код'); return; }
+      if (!val) { haptic('error'); alertDialog('Введите ссылку или код'); return; }
       val = val.replace(/^.*party_/, '').replace(/[^a-zA-Z0-9-]/g, '');
+      if (!val) { haptic('error'); alertDialog('Не удалось распознать код тусовки'); return; }
       try {
         var r = await sb.rpc('join_party', { p_party_id: val });
         if (r.error) throw r.error;
@@ -1070,10 +1173,17 @@
         if (sp.indexOf('party_') === 0) {
           var pid = sp.substring(6).replace(/[^a-zA-Z0-9-]/g, '');
           try {
-            await sb.rpc('join_party', { p_party_id: pid });
+            var jr = await sb.rpc('join_party', { p_party_id: pid });
+            if (jr.error) throw jr.error;
             await fetchAllData();
+            var joined = state.parties.find(function(p) { return p.id === pid; });
+            haptic('success');
+            if (joined) alertDialog('Вы присоединились к тусовке «' + joined.name + '»');
             go('party', { partyId: pid });
-          } catch (e) { console.error('join start_param failed', e); }
+          } catch (e) {
+            console.error('join start_param failed', e);
+            alertDialog('Не удалось присоединиться: ' + (e.message || e));
+          }
         }
       }
     } catch (e) {
