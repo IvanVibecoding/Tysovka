@@ -527,14 +527,19 @@
           f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null,
           isFriend ? el('span', { class: 'badge confirmed', text: 'друг' }) : null
         ),
-        canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
+         canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
           onclick: function() {
             confirmDialog('Удалить "' + profileName(f.id) + '"?', async function() {
-              if (f.is_guest) {
-                await sb.from('profiles').delete().eq('id', f.id).eq('is_guest', true);
-              } else if (isFriend && state.me) {
-                await sb.from('friendships').delete().eq('user_id', state.me.id).eq('friend_id', f.id);
-                await sb.from('friendships').delete().eq('user_id', f.id).eq('friend_id', state.me.id);
+              var r = await sb.rpc('delete_friend_or_guest', { p_profile_id: f.id });
+              if (r.error) {
+                haptic('error');
+                alertDialog(r.error.message || 'Не удалось удалить');
+                return;
+              }
+              if (r.data && r.data.ok === false) {
+                haptic('error');
+                alertDialog(r.data.message || 'Не удалось удалить');
+                return;
               }
               await fetchAllData(); haptic('success'); render();
             });
