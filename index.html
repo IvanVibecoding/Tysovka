@@ -1048,4 +1048,38 @@
       });
     }
     partySel.onchange = updateList; periodSel.onchange = updateList; searchInp.oninput = updateList;
-    updateList
+    updateList();
+  }
+
+  async function init() {
+    state.loading = true; state.authError = null; render();
+    try {
+      await ensureAuth();
+      await fetchAllData();
+      state.loading = false;
+      render();
+      setupRealtime();
+
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+        var sp = tg.initDataUnsafe.start_param;
+        if (sp.indexOf('party_') === 0) {
+          var pid = sp.substring(6).replace(/[^a-zA-Z0-9-]/g, '');
+          try {
+            await sb.rpc('join_party', { p_party_id: pid });
+            await fetchAllData();
+            go('party', { partyId: pid });
+          } catch (e) { console.error('join start_param failed', e); }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      state.loading = false;
+      state.authError = e.message || String(e);
+      render();
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
