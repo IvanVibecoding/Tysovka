@@ -66,6 +66,8 @@
   .my-banner { display: flex; justify-content: space-between; align-items: center;
     padding: 12px 14px; background: var(--secondary); border-radius: 10px; margin-bottom: 16px; }
   .loader { text-align: center; padding: 40px 20px; color: var(--hint); }
+  .info-box { padding: 10px 14px; background: rgba(36,129,204,0.12); border-left: 3px solid var(--link);
+    border-radius: 6px; margin-bottom: 12px; font-size: 13px; color: var(--text); }
 </style>
 </head>
 <body>
@@ -73,7 +75,6 @@
 <div id="app"><div class="loader">Загрузка…</div></div>
 
 <script>
-  // Глобальный перехват ошибок, чтобы не было пустого экрана
   function showGlobalError(msg) {
     var box = document.getElementById('global-error');
     if (!box) return;
@@ -89,7 +90,6 @@
   });
 </script>
 
-<!-- Загружаем Supabase UMD с резервным CDN -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
   if (!window.supabase) {
@@ -105,8 +105,7 @@
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvdHlmZm93am5oYXZpZXRtYmFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzk0NzAsImV4cCI6MjExMzc1NTQ3MH0._7ERBrCIeuX5EGZN0WHrmyDX_kpgMXw6NyO3_iPIwZA';
 
   if (!window.supabase || !window.supabase.createClient) {
-    showGlobalError('Не удалось загрузить библиотеку Supabase (CDN заблокирован?).');
-    document.getElementById('app').innerHTML = '<div class="empty">Ошибка загрузки библиотеки. Проверьте интернет / VPN и обновите.</div>';
+    showGlobalError('Не удалось загрузить библиотеку Supabase.');
     return;
   }
 
@@ -114,7 +113,6 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('secondary_bg_color'); } catch (e) {} }
 
-  /* ============ Telegram UI ============ */
   let mainBtnHandler = null, backBtnHandler = null;
   if (tg && tg.MainButton) tg.MainButton.onClick(function() { if (mainBtnHandler) mainBtnHandler(); });
   if (tg && tg.BackButton) tg.BackButton.onClick(function() { if (backBtnHandler) backBtnHandler(); });
@@ -144,7 +142,6 @@
     try { navigator.clipboard.writeText(text).then(function() { haptic('success'); }, function() {}); } catch (e) {}
   }
 
-  /* ============ Helpers ============ */
   const CATEGORIES = [
     { k: 'food', l: '🍔 Еда' }, { k: 'drinks', l: '🍻 Напитки' }, { k: 'transport', l: '🚕 Транспорт' },
     { k: 'fun', l: '🎬 Развлечения' }, { k: 'home', l: '🏠 Жильё' }, { k: 'other', l: '📦 Прочее' }
@@ -203,14 +200,15 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
 
-  /* ============ State ============ */
   let state = {
     me: null,
     profiles: [],
     parties: [],
+    friendIds: new Set(),
     loading: true,
     authError: null
   };
+
   function profileName(id) {
     var p = state.profiles.find(function(x) { return x.id === id; });
     if (!p) return '—';
@@ -218,7 +216,6 @@
     return full || p.username || 'Гость';
   }
 
-  /* ============ Auth ============ */
   async function ensureAuth() {
     var sessionRes = await sb.auth.getSession();
     if (sessionRes.data && sessionRes.data.session) {
@@ -226,9 +223,7 @@
       if (userRes.data && userRes.data.user) return userRes.data.user;
     }
     var initData = tg && tg.initData;
-    if (!initData) {
-      throw new Error('Откройте приложение через Telegram (initData отсутствует). Если открыли в браузере — это нормально, откройте через бота.');
-    }
+    if (!initData) throw new Error('Откройте приложение через Telegram (initData отсутствует)');
     var res = await fetch(SUPABASE_URL + '/functions/v1/telegram-auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
@@ -242,7 +237,6 @@
     return u2.data.user;
   }
 
-  /* ============ Data loading ============ */
   async function fetchAllData() {
     var results = await Promise.all([
       sb.from('profiles').select('*').order('created_at', { ascending: true }),
@@ -250,10 +244,11 @@
       sb.from('party_members').select('*'),
       sb.from('expenses').select('*').order('date', { ascending: false }),
       sb.from('expense_participants').select('*'),
-      sb.from('settlements').select('*').order('date', { ascending: false })
+      sb.from('settlements').select('*').order('date', { ascending: false }),
+      sb.from('friendships').select('*')
     ]);
     var profilesRes = results[0], partiesRes = results[1], membersRes = results[2],
-        expensesRes = results[3], partsRes = results[4], settlementsRes = results[5];
+        expensesRes = results[3], partsRes = results[4], settlementsRes = results[5], friendRes = results[6];
 
     if (profilesRes.error) throw profilesRes.error;
     if (partiesRes.error) throw partiesRes.error;
@@ -261,6 +256,7 @@
     if (expensesRes.error) throw expensesRes.error;
     if (partsRes.error) throw partsRes.error;
     if (settlementsRes.error) throw settlementsRes.error;
+    if (friendRes.error) throw friendRes.error;
 
     state.profiles = profilesRes.data || [];
     var membersByParty = {};
@@ -302,9 +298,14 @@
     if (uRes.data && uRes.data.user) {
       state.me = state.profiles.find(function(p) { return p.id === uRes.data.user.id; }) || null;
     }
+    state.friendIds = new Set();
+    if (state.me) {
+      (friendRes.data || []).forEach(function(f) {
+        if (f.user_id === state.me.id) state.friendIds.add(f.friend_id);
+      });
+    }
   }
 
-  /* ============ Realtime ============ */
   let reloadTimer = null;
   function scheduleReload() {
     clearTimeout(reloadTimer);
@@ -316,13 +317,12 @@
   function setupRealtime() {
     if (realtimeChannel) return;
     realtimeChannel = sb.channel('tusovka-realtime');
-    ['parties', 'party_members', 'expenses', 'expense_participants', 'settlements'].forEach(function(table) {
+    ['parties', 'party_members', 'expenses', 'expense_participants', 'settlements', 'friendships', 'profiles'].forEach(function(table) {
       realtimeChannel.on('postgres_changes', { event: '*', schema: 'public', table: table }, scheduleReload);
     });
     realtimeChannel.subscribe();
   }
 
-  /* ============ Calculation ============ */
   function calcBalances(party) {
     var bal = {};
     party.participantIds.forEach(function(id) { bal[id] = 0; });
@@ -395,7 +395,6 @@
     return result;
   }
 
-  /* ============ Router ============ */
   let screen = 'main';
   let ctx = {};
   function go(name, context) { screen = name; ctx = context || {}; render(); }
@@ -410,7 +409,7 @@
       return;
     }
     var screens = {
-      main: renderMain, friends: renderFriends, createParty: renderCreateParty,
+      main: renderMain, parties: renderParties, friends: renderFriends, createParty: renderCreateParty,
       party: renderParty, expenseForm: renderExpenseForm, settle: renderSettle,
       history: renderHistory, myExpenses: renderMyExpenses, joinParty: renderJoinParty
     };
@@ -421,12 +420,12 @@
       onclick: function() { haptic('light'); go(target, context); } }));
   }
 
-  /* ============ Main ============ */
   function renderMain(app) {
     app.appendChild(el('h1', { text: 'Тусовка' }));
+    app.appendChild(el('button', { class: 'btn', text: 'Мои тусовки', onclick: function() { haptic('light'); go('parties'); } }));
     app.appendChild(el('button', { class: 'btn', text: 'Добавить тусовку', onclick: function() { haptic('light'); go('createParty'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Присоединиться по коду', onclick: function() { haptic('light'); go('joinParty'); } }));
-    app.appendChild(el('button', { class: 'btn secondary', text: 'Добавить друзей', onclick: function() { haptic('light'); go('friends'); } }));
+    app.appendChild(el('button', { class: 'btn secondary', text: 'Друзья', onclick: function() { haptic('light'); go('friends'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Мои расходы', onclick: function() { haptic('light'); go('myExpenses'); } }));
     app.appendChild(el('button', { class: 'btn secondary', text: 'Все расходы', onclick: function() { haptic('light'); go('history'); } }));
 
@@ -443,33 +442,65 @@
         ));
       });
     }
-
-    app.appendChild(el('div', { class: 'section-title', text: 'Мои тусовки' }));
-    if (!state.parties.length) {
-      app.appendChild(el('div', { class: 'empty', text: 'Создайте первую тусовку или присоединитесь по коду' }));
-    } else {
-      state.parties.forEach(function(p) {
-        var total = p.expenses.reduce(function(s, e) { return s + e.amount; }, 0);
-        var myPending = p.settlements.filter(function(s) { return s.status === 'pending' && state.me && s.to_id === state.me.id; }).length;
-        app.appendChild(el('div', { class: 'list-item clickable', onclick: function() { haptic('light'); go('party', { partyId: p.id }); } },
-          el('div', { style: { flex: 1, minWidth: 0 } },
-            el('div', { html: '<strong>' + escapeHtml(p.name) + '</strong>' + (myPending > 0 ? '<span class="badge pending">' + myPending + ' на подтверждение</span>' : '') }),
-            el('div', { class: 'muted', text: p.participantIds.length + ' чел. · ' + fmtMoney(total) })
-          ),
-          el('span', { text: '→' })
-        ));
-      });
-    }
   }
 
-  /* ============ Friends ============ */
+  function renderParties(app) {
+    backButton(app, 'main'); setBack(function() { go('main'); });
+    app.appendChild(el('h2', { text: 'Мои тусовки' }));
+    app.appendChild(el('button', { class: 'btn', text: '+ Создать тусовку', onclick: function() { haptic('light'); go('createParty'); } }));
+    if (!state.parties.length) {
+      app.appendChild(el('div', { class: 'empty', text: 'У вас пока нет тусовок' }));
+      return;
+    }
+    state.parties.forEach(function(p) {
+      var total = p.expenses.reduce(function(s, e) { return s + e.amount; }, 0);
+      var myPending = p.settlements.filter(function(s) { return s.status === 'pending' && state.me && s.to_id === state.me.id; }).length;
+      app.appendChild(el('div', { class: 'list-item clickable', onclick: function() { haptic('light'); go('party', { partyId: p.id }); } },
+        el('div', { style: { flex: 1, minWidth: 0 } },
+          el('div', { html: '<strong>' + escapeHtml(p.name) + '</strong>' + (myPending > 0 ? '<span class="badge pending">' + myPending + ' на подтверждение</span>' : '') }),
+          el('div', { class: 'muted', text: p.participantIds.length + ' чел. · ' + fmtMoney(total) })
+        ),
+        el('span', { text: '→' })
+      ));
+    });
+  }
+
   function renderFriends(app) {
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Друзья' }));
-    var input = el('input', { placeholder: 'Имя друга' });
-    app.appendChild(input);
-    var addFn = async function() {
-      var name = input.value.trim();
+
+    if (state.me) {
+      var meUser = state.me.username ? ' (@' + state.me.username + ')' : '';
+      app.appendChild(el('div', { class: 'my-banner' },
+        el('span', {}, 'Вы — ', el('strong', { text: profileName(state.me.id) + meUser }))
+      ));
+    }
+
+    app.appendChild(el('div', { class: 'info-box', text:
+      'Приватность: гости по имени видны только вам. Реальные пользователи видны, только если вы добавили их по @username или вы вместе в одной тусовке.' }));
+
+    app.appendChild(el('div', { class: 'section-title', text: 'Добавить по @username в Telegram' }));
+    var userInp = el('input', { placeholder: '@username друга' });
+    app.appendChild(userInp);
+    var addByUsernameFn = async function() {
+      var val = userInp.value.trim();
+      if (!val) { haptic('error'); alertDialog('Введите @username'); return; }
+      var r = await sb.rpc('add_friend_by_username', { p_username: val });
+      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+      userInp.value = '';
+      await fetchAllData(); haptic('success'); alertDialog('Друг добавлен!'); render();
+    };
+    app.appendChild(el('button', { class: 'btn', text: 'Добавить по @username', onclick: addByUsernameFn }));
+
+    app.appendChild(el('button', { class: 'btn secondary', text: '📤 Пригласить друга в Telegram', onclick: function() {
+      shareText('Привет! Заходи в приложение «Тусовка» — будем делить расходы. Открой бота и зайди в мини-апп, затем скажи мне свой @username, чтобы я добавил тебя в друзья.');
+    } }));
+
+    app.appendChild(el('div', { class: 'section-title', text: 'Добавить гостя (виден только вам)' }));
+    var guestInp = el('input', { placeholder: 'Имя гостя (например: Костя)' });
+    app.appendChild(guestInp);
+    var addGuestFn = async function() {
+      var name = guestInp.value.trim();
       if (!name) { haptic('error'); alertDialog('Введите имя'); return; }
       if (state.profiles.some(function(f) { return profileName(f.id).toLowerCase() === name.toLowerCase(); })) {
         haptic('error'); alertDialog('Такой друг уже есть'); return;
@@ -478,26 +509,33 @@
         first_name: name, is_guest: true, created_by: state.me ? state.me.id : null
       });
       if (res.error) { haptic('error'); alertDialog(res.error.message); return; }
-      await fetchAllData();
-      haptic('success'); render();
+      guestInp.value = '';
+      await fetchAllData(); haptic('success'); render();
     };
-    input.addEventListener('keydown', function(e) { if (e.key === 'Enter') addFn(); });
-    app.appendChild(el('button', { class: 'btn', text: 'Добавить друга', onclick: addFn }));
-    setMain('Добавить друга', addFn);
-    if (!state.profiles.length) { app.appendChild(el('div', { class: 'empty', text: 'Пока нет друзей' })); return; }
+    app.appendChild(el('button', { class: 'btn secondary', text: 'Добавить гостя', onclick: addGuestFn }));
+
+    app.appendChild(el('div', { class: 'section-title', text: 'Видимые вам люди (' + state.profiles.length + ')' }));
     state.profiles.forEach(function(f) {
       var isMe = state.me && state.me.id === f.id;
+      var isFriend = state.friendIds.has(f.id);
+      var canDelete = !isMe && (f.is_guest || isFriend);
+      var uname = f.username ? (' @' + f.username) : '';
       app.appendChild(el('div', { class: 'list-item' },
-        el('div', { class: 'left' },
-          el('span', { text: profileName(f.id) }),
+        el('div', { class: 'left', style: { flexWrap: 'wrap' } },
+          el('span', { text: profileName(f.id) + uname }),
           isMe ? el('span', { class: 'badge confirmed', text: 'это я' }) : null,
-          f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null
+          f.is_guest ? el('span', { class: 'badge', text: 'гость' }) : null,
+          isFriend ? el('span', { class: 'badge confirmed', text: 'друг' }) : null
         ),
-        !isMe ? el('button', { class: 'btn small danger', text: 'Удалить',
+        canDelete ? el('button', { class: 'btn small danger', text: 'Удалить',
           onclick: function() {
             confirmDialog('Удалить "' + profileName(f.id) + '"?', async function() {
-              var res = await sb.from('profiles').delete().eq('id', f.id).eq('is_guest', true);
-              if (res.error) { alertDialog(res.error.message); return; }
+              if (f.is_guest) {
+                await sb.from('profiles').delete().eq('id', f.id).eq('is_guest', true);
+              } else if (isFriend && state.me) {
+                await sb.from('friendships').delete().eq('user_id', state.me.id).eq('friend_id', f.id);
+                await sb.from('friendships').delete().eq('user_id', f.id).eq('friend_id', state.me.id);
+              }
               await fetchAllData(); haptic('success'); render();
             });
           }
@@ -506,14 +544,13 @@
     });
   }
 
-  /* ============ Create Party ============ */
   function renderCreateParty(app) {
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Новая тусовка' }));
     var nameInput = el('input', { placeholder: 'Название (например: Пятница)' });
     app.appendChild(nameInput);
     if (state.profiles.length < 2) {
-      app.appendChild(el('div', { class: 'empty', text: 'Нужно минимум 2 участника' }));
+      app.appendChild(el('div', { class: 'empty', text: 'Нужно минимум 2 участника (вы + хотя бы один друг/гость)' }));
       app.appendChild(el('button', { class: 'btn', text: 'Перейти к друзьям', onclick: function() { go('friends'); } }));
       return;
     }
@@ -533,19 +570,18 @@
       if (!name) { haptic('error'); alertDialog('Введите название'); return; }
       if (selected.size < 2) { haptic('error'); alertDialog('Выберите минимум 2 участников'); return; }
       if (!state.me) { haptic('error'); alertDialog('Профиль не загружен'); return; }
-      var pRes = await sb.from('parties').insert({ name: name, created_by: state.me.id }).select('*').single();
-      if (pRes.error) { haptic('error'); alertDialog(pRes.error.message); return; }
-      var party = pRes.data;
-      var members = Array.from(selected).map(function(pid) { return { party_id: party.id, profile_id: pid }; });
-      var mRes = await sb.from('party_members').insert(members);
-      if (mRes.error) { haptic('error'); alertDialog(mRes.error.message); return; }
+      var r = await sb.rpc('create_party', {
+        p_name: name,
+        p_member_ids: Array.from(selected)
+      });
+      if (r.error) { haptic('error'); alertDialog(r.error.message); return; }
+      var party = r.data;
       await fetchAllData(); haptic('success'); go('party', { partyId: party.id });
     };
     app.appendChild(el('button', { class: 'btn', text: 'Создать тусовку', style: { marginTop: '12px' }, onclick: createFn }));
     setMain('Создать тусовку', createFn);
   }
 
-  /* ============ Party ============ */
   function renderParty(app) {
     var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
     if (!party) { go('main'); return; }
@@ -635,7 +671,6 @@
     });
   }
 
-  /* ============ Expense Form ============ */
   function renderExpenseForm(app) {
     var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
     if (!party) { go('main'); return; }
@@ -716,7 +751,6 @@
     setMain('Сохранить', saveFn);
   }
 
-  /* ============ Settle ============ */
   function renderSettle(app) {
     var party = state.parties.find(function(p) { return p.id === ctx.partyId; });
     if (!party) { go('main'); return; }
@@ -835,7 +869,6 @@
     }
   }
 
-  /* ============ My Expenses ============ */
   function renderMyExpenses(app) {
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Мои расходы' }));
@@ -942,7 +975,6 @@
     update();
   }
 
-  /* ============ Join Party ============ */
   function renderJoinParty(app) {
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Присоединиться к тусовке' }));
@@ -967,7 +999,6 @@
     setMain('Присоединиться', joinFn);
   }
 
-  /* ============ History ============ */
   function renderHistory(app) {
     backButton(app, 'main'); setBack(function() { go('main'); });
     app.appendChild(el('h2', { text: 'Все расходы' }));
@@ -1017,39 +1048,4 @@
       });
     }
     partySel.onchange = updateList; periodSel.onchange = updateList; searchInp.oninput = updateList;
-    updateList();
-  }
-
-  /* ============ Init ============ */
-  async function init() {
-    state.loading = true; state.authError = null; render();
-    try {
-      await ensureAuth();
-      await fetchAllData();
-      state.loading = false;
-      render();
-      setupRealtime();
-
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
-        var sp = tg.initDataUnsafe.start_param;
-        if (sp.indexOf('party_') === 0) {
-          var pid = sp.substring(6).replace(/[^a-zA-Z0-9-]/g, '');
-          try {
-            await sb.rpc('join_party', { p_party_id: pid });
-            await fetchAllData();
-            go('party', { partyId: pid });
-          } catch (e) { console.error('join start_param failed', e); }
-        }
-      }
-    } catch (e) {
-      console.error(e);
-      state.loading = false;
-      state.authError = e.message || String(e);
-      render();
-    }
-  }
-  init();
-})();
-</script>
-</body>
-</html>
+    updateList
